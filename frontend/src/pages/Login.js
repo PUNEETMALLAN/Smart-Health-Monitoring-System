@@ -20,7 +20,7 @@ const clearActionToken = () => {
   window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
 };
 
-const Login = ({ onLogin }) => {
+const Login = ({ onLogin, theme, onToggleTheme }) => {
   const [isRegistering, setIsRegistering] = useState(false);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [verificationPending, setVerificationPending] = useState(false);
@@ -170,6 +170,15 @@ const Login = ({ onLogin }) => {
 
   return (
     <div className="login-page">
+      <button
+        type="button"
+        className="theme-toggle login-theme-toggle"
+        onClick={onToggleTheme}
+        aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+        title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+      >
+        <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+      </button>
       <div className="login-wrap">
         <div className="login-card login-brand-card">
           <img

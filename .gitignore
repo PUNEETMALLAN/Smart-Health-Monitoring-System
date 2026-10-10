@@ -11,6 +11,7 @@ __pycache__/
 *.py[cod]
 *.log
 ml/artifacts/
+backend/data/
 .env
 .env.*
 !.env.example

@@ -5,7 +5,9 @@ import RiskCard from './RiskCard';
 const HealthForm = ({ user, onAnalysisComplete, onPredictionComplete }) => {
   const [formData, setFormData] = useState({
     age: '', gender: '', systolic_bp: '', diastolic_bp: '',
-    blood_sugar: '', bmi: '', heart_rate: '', smoking: '', exercise: ''
+    blood_sugar: '', bmi: '', heart_rate: '', smoking: '', exercise: '',
+    cigs_per_day: '', bp_meds: '', prevalent_stroke: '', prevalent_hyp: '',
+    diabetes: '', tot_chol: ''
   });
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -81,42 +83,94 @@ const HealthForm = ({ user, onAnalysisComplete, onPredictionComplete }) => {
               <div className="grid grid-cols-2 gap-4">
                 <div className="text-left">
                   <label className="block text-sm font-medium text-white mb-1 ml-1">Age</label>
-                  <input type="number" name="age" min="18" max="120" required value={formData.age} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
+                  <input type="number" name="age" required value={formData.age} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
                 </div>
                 <div className="text-left">
-                  <label className="block text-sm font-medium text-white mb-1 ml-1">Gender (0:M, 1:F)</label>
-                  <input type="number" name="gender" min="0" max="1" required value={formData.gender} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
+                  <label className="block text-sm font-medium text-white mb-1 ml-1">Gender</label>
+                  <select name="gender" required value={formData.gender} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-white/50 transition-all">
+                    <option value="" className="text-gray-900">Select gender</option>
+                    <option value="0" className="text-gray-900">Male</option>
+                    <option value="1" className="text-gray-900">Female</option>
+                  </select>
                 </div>
                 <div className="text-left">
                   <label className="block text-sm font-medium text-white mb-1 ml-1">Systolic BP</label>
-                  <input type="number" name="systolic_bp" min="70" max="250" required value={formData.systolic_bp} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
+                  <input type="number" name="systolic_bp" required value={formData.systolic_bp} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
                 </div>
                 <div className="text-left">
                   <label className="block text-sm font-medium text-white mb-1 ml-1">Diastolic BP</label>
-                  <input type="number" name="diastolic_bp" min="40" max="150" required value={formData.diastolic_bp} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
+                  <input type="number" name="diastolic_bp" required value={formData.diastolic_bp} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
                 </div>
                 <div className="text-left">
-                  <label className="block text-sm font-medium text-white mb-1 ml-1">Blood Sugar</label>
-                  <input type="number" name="blood_sugar" min="40" max="500" required value={formData.blood_sugar} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
+                  <label className="block text-sm font-medium text-white mb-1 ml-1">Blood Sugar / glucose (mg/dL)</label>
+                  <input type="number" name="blood_sugar" required value={formData.blood_sugar} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
                 </div>
                 <div className="text-left">
                   <label className="block text-sm font-medium text-white mb-1 ml-1">BMI</label>
-                  <input type="number" step="0.1" name="bmi" min="10" max="60" required value={formData.bmi} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
+                  <input type="number" step="0.1" name="bmi" required value={formData.bmi} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
                 </div>
                 <div className="text-left">
                   <label className="block text-sm font-medium text-white mb-1 ml-1">Heart Rate</label>
-                  <input type="number" name="heart_rate" min="30" max="220" required value={formData.heart_rate} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
+                  <input type="number" name="heart_rate" required value={formData.heart_rate} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
                 </div>
                 <div className="text-left">
-                  <label className="block text-sm font-medium text-white mb-1 ml-1">Smoking (0:N, 1:Y)</label>
-                  <input type="number" name="smoking" min="0" max="1" required value={formData.smoking} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
+                  <label className="block text-sm font-medium text-white mb-1 ml-1">Smoking</label>
+                  <select name="smoking" required value={formData.smoking} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-white/50 transition-all">
+                    <option value="" className="text-gray-900">Select Yes or No</option>
+                    <option value="0" className="text-gray-900">No</option>
+                    <option value="1" className="text-gray-900">Yes</option>
+                  </select>
                 </div>
                 <div className="text-left">
-                  <label className="block text-sm font-medium text-white mb-1 ml-1">Exercise (0:N, 1:Y)</label>
-                  <input type="number" name="exercise" min="0" max="1" required value={formData.exercise} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
+                  <label className="block text-sm font-medium text-white mb-1 ml-1">Exercise (tracking only; not used by model)</label>
+                  <select name="exercise" required value={formData.exercise} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-white/50 transition-all">
+                    <option value="" className="text-gray-900">Select Yes or No</option>
+                    <option value="0" className="text-gray-900">No</option>
+                    <option value="1" className="text-gray-900">Yes</option>
+                  </select>
+                </div>
+                <div className="text-left">
+                  <label className="block text-sm font-medium text-white mb-1 ml-1">Cigarettes per day</label>
+                  <input type="number" name="cigs_per_day" required value={formData.cigs_per_day} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
+                </div>
+                <div className="text-left">
+                  <label className="block text-sm font-medium text-white mb-1 ml-1">Total cholesterol (mg/dL)</label>
+                  <input type="number" name="tot_chol" required value={formData.tot_chol} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all" />
+                </div>
+                <div className="text-left">
+                  <label className="block text-sm font-medium text-white mb-1 ml-1">Taking BP medication?</label>
+                  <select name="bp_meds" required value={formData.bp_meds} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-white/50 transition-all">
+                    <option value="" className="text-gray-900">Select Yes or No</option>
+                    <option value="0" className="text-gray-900">No</option>
+                    <option value="1" className="text-gray-900">Yes</option>
+                  </select>
+                </div>
+                <div className="text-left">
+                  <label className="block text-sm font-medium text-white mb-1 ml-1">Have you previously been diagnosed with or had a stroke?</label>
+                  <select name="prevalent_stroke" required value={formData.prevalent_stroke} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-white/50 transition-all">
+                    <option value="" className="text-gray-900">Select Yes or No</option>
+                    <option value="0" className="text-gray-900">No</option>
+                    <option value="1" className="text-gray-900">Yes</option>
+                  </select>
+                </div>
+                <div className="text-left">
+                  <label className="block text-sm font-medium text-white mb-1 ml-1">Have you been diagnosed with hypertension (high blood pressure)?</label>
+                  <select name="prevalent_hyp" required value={formData.prevalent_hyp} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-white/50 transition-all">
+                    <option value="" className="text-gray-900">Select Yes or No</option>
+                    <option value="0" className="text-gray-900">No</option>
+                    <option value="1" className="text-gray-900">Yes</option>
+                  </select>
+                </div>
+                <div className="text-left">
+                  <label className="block text-sm font-medium text-white mb-1 ml-1">Have you been diagnosed with diabetes?</label>
+                  <select name="diabetes" required value={formData.diabetes} onChange={handleChange} className="w-full p-2 bg-white/20 border border-white/30 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-white/50 transition-all">
+                    <option value="" className="text-gray-900">Select Yes or No</option>
+                    <option value="0" className="text-gray-900">No</option>
+                    <option value="1" className="text-gray-900">Yes</option>
+                  </select>
                 </div>
               </div>
-              <button type="submit" disabled={loading} className="w-full bg-white text-indigo-600 py-3 rounded-xl font-bold shadow-lg hover:bg-white/90 active:scale-95 transition-all duration-200">
+              <button type="submit" disabled={loading} className="w-full bg-indigo-500 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-indigo-600 active:scale-95 transition-all duration-200 disabled:opacity-70">
                 {loading ? 'Analyzing...' : 'Analyze Health Risk'}
               </button>
               {error && <p className="form-error" role="alert">{error}</p>}
@@ -130,6 +184,7 @@ const HealthForm = ({ user, onAnalysisComplete, onPredictionComplete }) => {
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
               <RiskCard
                 riskLevel={result.risk_level}
+                riskScore={result.estimated_risk_percent}
                 recommendations={result.recommendations}
                 explanation={result.explanation}
               />
@@ -166,8 +221,7 @@ const HealthForm = ({ user, onAnalysisComplete, onPredictionComplete }) => {
           </section>
 
           <div className="p-4 bg-white/20 backdrop-blur-sm border border-white/30 rounded-2xl text-white text-xs leading-relaxed">
-            <strong className="font-bold">Disclaimer:</strong> This tool provides AI-assisted risk prediction based on the data provided.
-            It is NOT a medical diagnosis. Please consult a qualified healthcare professional for any medical decisions.
+            <strong className="font-bold">Disclaimer:</strong> This experimental model estimates 10-year coronary heart disease risk from the Framingham study dataset. Its score is not a calibrated personal probability, diagnosis, or substitute for medical advice. Please consult a qualified healthcare professional.
           </div>
         </div>
       </div>

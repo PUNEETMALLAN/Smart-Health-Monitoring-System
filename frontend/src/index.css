@@ -418,20 +418,43 @@ button {
 }
 
 .prediction-page-content .grid-cols-2 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.prediction-page-content .grid-cols-2 > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
 }
 
 .prediction-page-content .grid-cols-2 label {
-  margin-bottom: 2px;
+  display: flex;
+  min-height: 3.2em;
+  align-items: flex-end;
+  margin-bottom: 5px;
   font-size: 0.85rem;
 }
 
-.prediction-page-content input[type="number"] {
-  height: 34px;
-  min-height: 34px;
-  padding: 5px 10px;
+.prediction-page-content input[type="number"],
+.prediction-page-content select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  padding: 7px 12px;
   border-radius: 12px;
+}
+
+.prediction-page-content select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%234d5b45' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+  color: #111;
 }
 
 .prediction-page-content form > button {
@@ -2680,7 +2703,8 @@ body {
 }
 
 .prediction-page-content input[type="number"],
-.prediction-page-content input[type="file"] {
+.prediction-page-content input[type="file"],
+.prediction-page-content select {
   border: 1px solid rgba(255, 255, 255, 0.76);
   color: #111;
   background:
@@ -2694,7 +2718,8 @@ body {
 }
 
 .prediction-page-content input[type="number"]:focus,
-.prediction-page-content input[type="file"]:focus {
+.prediction-page-content input[type="file"]:focus,
+.prediction-page-content select:focus {
   border-color: rgba(255, 255, 255, 0.95);
   outline: 2px solid rgba(94, 117, 84, 0.42);
   outline-offset: 1px;
@@ -2871,7 +2896,13 @@ body {
   border-radius: 26px;
   background: transparent;
   box-shadow: none;
-  transform: translateX(-50%);
+  transform: translateX(calc(-50% + var(--dock-offset-x, 0px)));
+  touch-action: none;
+  cursor: grab;
+}
+
+.app-shell > .sidebar:active {
+  cursor: grabbing;
 }
 
 .sidebar .brand-row,
@@ -2883,7 +2914,7 @@ body {
   width: max-content;
   max-width: calc(100vw - 24px);
   margin: 0;
-  padding: 9px;
+  padding: 10px;
   border: 1px solid rgba(255, 255, 255, 0.75);
   border-radius: 999px;
   background: rgba(255, 253, 248, 0.58);
@@ -3039,26 +3070,953 @@ body {
   }
 }
 
-.app-shell,
-.app-shell *,
-.login-page,
-.login-page * {
-  color: #111 !important;
-}
-
-.app-shell input::placeholder,
-.app-shell textarea::placeholder {
-  color: #111 !important;
-}
-
-.app-shell svg text {
-  fill: #111;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .glass-panel,
   .dashboard-card,
   button {
     transition-duration: 160ms;
   }
+}
+.content-panel:has(.page-dashboard .hero-block) {
+  min-height: 100vh;
+  background: #1c1b17;
+  color: #f3f0e8;
+}
+
+.content-panel:has(.page-dashboard .hero-block) > .topbar {
+  color: #f3f0e8;
+  border-color: #3a382e;
+  background: #24231c;
+  box-shadow: none;
+}
+
+.content-panel:has(.page-dashboard .hero-block) .topbar h2,
+.content-panel:has(.page-dashboard .hero-block) .topbar h2 span {
+  color: #f3f0e8;
+}
+
+.content-panel:has(.page-dashboard .hero-block) .topbar *,
+.content-panel:has(.page-dashboard .hero-block) .page-dashboard,
+.content-panel:has(.page-dashboard .hero-block) .page-dashboard * {
+  color: #f3f0e8 !important;
+}
+
+.page-dashboard > .glass-panel,
+.page-dashboard > .dashboard-card,
+.page-dashboard > .hero-block,
+.page-dashboard > .mini-summary {
+  color: #f3f0e8;
+  border: 1px solid #3b392f;
+  border-radius: 13px;
+  background: #24231c;
+  box-shadow: none;
+}
+
+.page-dashboard .hero-block {
+  grid-column: 1 / -1;
+  padding: 18px 16px 16px;
+}
+
+.live-vitals-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.live-vitals-heading strong {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.live-vitals-heading small,
+.live-vitals-loading {
+  color: #aaa697 !important;
+  font-size: 0.72rem;
+}
+
+.live-vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.live-vital-tile {
+  min-width: 0;
+  min-height: 101px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid #3b392f;
+  border-radius: 12px;
+  background: #24231c;
+}
+
+.live-vital-tile > span {
+  overflow: hidden;
+  max-width: 100%;
+  color: #aaa697 !important;
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-vital-tile > strong {
+  font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.live-vital-tile > strong small {
+  margin-left: 4px;
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+
+.vital-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.65rem;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.vital-badge.green { background: #68c993; color: #173c2b; }
+.vital-badge.amber { background: #e3ad40; color: #46330f; }
+.vital-badge.muted { background: #555247; color: #e1ddd2; }
+
+.page-dashboard .vital-badge.green { color: #173c2b !important; }
+.page-dashboard .vital-badge.amber { color: #46330f !important; }
+.page-dashboard .vital-badge.muted { color: #e1ddd2 !important; }
+
+.page-dashboard .history-item,
+.page-dashboard .latest-risk-result,
+.page-dashboard .risk-box,
+.page-dashboard .risk-metric-item {
+  color: #f3f0e8;
+  border-color: #3b392f;
+  background: #292820;
+}
+
+.page-dashboard .history-item span,
+.page-dashboard .history-item small,
+.page-dashboard .trend-legend,
+.page-dashboard .chart-labels {
+  color: #aaa697 !important;
+}
+
+@media (max-width: 1100px) {
+  .live-vitals-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 620px) {
+  .live-vitals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .live-vital-tile { min-height: 94px; }
+  .live-vitals-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
+}
+
+/* Shared charcoal and olive theme for every screen. */
+:root {
+  --bg-deep: #1c1b17;
+  --bg-mid: #1c1b17;
+  --glass: #24231c;
+  --glass-strong: #292820;
+  --stroke: #3b392f;
+  --text: #f3f0e8;
+  --muted: #aaa697;
+  --cyan: #65c6b2;
+  --mint: #68c993;
+  --purple: #c5a7df;
+  --blue: #91b6df;
+  --success: #68c993;
+  --danger: #ed8377;
+}
+
+html,
+body,
+#root,
+.app-shell,
+.login-page {
+  min-height: 100%;
+  background: #1c1b17 !important;
+  color: #f3f0e8;
+}
+
+body {
+  background-image: none !important;
+}
+
+.sidebar {
+  background: #211f19 !important;
+  border-color: #3b392f !important;
+  box-shadow: 4px 0 18px rgba(0, 0, 0, 0.18) !important;
+}
+
+.nav-block,
+.topbar,
+.glass-panel,
+.dashboard-card,
+.hero-block,
+.mini-summary,
+.login-card,
+.login-brand-card,
+.profile-panel-inner,
+.history-item,
+.alert-item,
+.report-item,
+.report-analysis-result,
+.report-metric,
+.login-alt-card,
+.login-summary-box,
+.login-stat,
+.profile-avatar-option,
+.mini-metrics div,
+.risk-box,
+.risk-metric-item,
+.assistant-box,
+.chat-message,
+.empty-state,
+.metric-tile,
+.mobile-frame,
+.mobile-card-body,
+.image-screening-upload,
+.image-screening-type select,
+.image-screening-clear,
+.image-screening-analyze,
+.search-box,
+.range-tabs {
+  color: #f3f0e8 !important;
+  background: #24231c !important;
+  border-color: #3b392f !important;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.profile-avatar-option.selected {
+  background: #34372d !important;
+  border-color: #70cbb8 !important;
+}
+
+.profile-avatar-illustration {
+  background: #353329 !important;
+}
+
+.login-alt-card {
+  background: #292820 !important;
+}
+
+.top-avatar,
+.avatar,
+.profile-profile-avatar,
+.score-ring::before {
+  color: #f3f0e8 !important;
+  background: #353329 !important;
+  border-color: #484538 !important;
+}
+
+.login-welcome h1 {
+  color: #f3f0e8 !important;
+  background: transparent !important;
+}
+
+.app-shell [class*="text-white"],
+.app-shell [class~="text-slate-100"],
+.app-shell [class~="text-slate-300"],
+.app-shell [class~="text-slate-400"] {
+  color: #f3f0e8 !important;
+}
+
+.app-shell [class~="bg-white/30"],
+.app-shell [class~="bg-white/20"],
+.app-shell [class~="bg-white/10"] {
+  background: #292820 !important;
+}
+
+.app-shell [class~="border-white/20"],
+.app-shell [class~="border-white/10"] {
+  border-color: #3b392f !important;
+}
+
+.app-shell button[class~="bg-white"] {
+  color: #f3f0e8 !important;
+  background: #353329 !important;
+}
+
+.page-dashboard .mini-summary {
+  grid-column: span 7;
+  min-height: 242px;
+}
+
+.page-dashboard .activity-card {
+  grid-column: span 5;
+  min-height: 242px;
+}
+
+.page-dashboard .activity-card .history-grid {
+  max-height: 176px;
+  overflow-y: auto;
+}
+
+@media (max-width: 1100px) {
+  .page-dashboard .mini-summary,
+  .page-dashboard .activity-card {
+    grid-column: span 3;
+  }
+}
+
+@media (max-width: 760px) {
+  .page-dashboard .mini-summary,
+  .page-dashboard .activity-card {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+}
+
+.app-shell *,
+.login-page * {
+  color: #f3f0e8 !important;
+}
+
+.app-shell input,
+.app-shell textarea,
+.app-shell select,
+.login-page input,
+.login-page textarea,
+.login-page select {
+  color: #f3f0e8 !important;
+  background-color: #292820 !important;
+  border-color: #484538 !important;
+}
+
+.app-shell input::placeholder,
+.app-shell textarea::placeholder,
+.login-page input::placeholder,
+.login-page textarea::placeholder,
+.topbar p,
+.topbar small,
+.panel-row small,
+.history-item span,
+.history-item small,
+.metric-heading small,
+.metric-tile .metric-unit,
+.profile-meta,
+.image-screening-intro,
+.image-screening-guidance,
+.image-screening-result p,
+.image-screening-notice p,
+.trend-legend,
+.chart-labels,
+.chart-y-labels,
+.field-group span,
+.message {
+  color: #aaa697 !important;
+}
+
+.brand-accent,
+.topbar h2 span,
+.link-button,
+.text-link {
+  color: #70cbb8 !important;
+}
+
+.nav-item,
+.nav-item:hover:not(.active) {
+  color: #ded9cc !important;
+  background: transparent;
+}
+
+.nav-item.active {
+  color: #f3f0e8 !important;
+  background: #353329 !important;
+  border-color: #555142 !important;
+  box-shadow: inset 3px 0 #70cbb8;
+}
+
+.panel-icon,
+.metric-icon {
+  color: #a9ded1 !important;
+  background: #34372d !important;
+}
+
+.vital-badge.green,
+.vital-badge.amber,
+.vital-badge.muted {
+  color: #1c1b17 !important;
+}
+
+.vital-badge.muted {
+  color: #e1ddd2 !important;
+}
+
+.reports-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.saved-reports-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.saved-report-result {
+  min-width: 0;
+}
+
+.saved-report-risk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.saved-report-reading {
+  color: #aaa697;
+  font-size: 0.86rem;
+}
+
+html[data-theme="light"] .saved-report-reading {
+  color: #77786d !important;
+}
+
+.app-shell button,
+.login-page button {
+  border-color: #484538;
+}
+
+.app-shell button:disabled,
+.login-page button:disabled {
+  color: #aaa697 !important;
+}
+
+.app-shell svg text {
+  fill: #f3f0e8;
+}
+
+html:not([data-theme="light"]) .app-shell .pill,
+html:not([data-theme="light"]) .app-shell .tag,
+html:not([data-theme="light"]) .app-shell .live-tag {
+  color: #b5e5ca !important;
+  background: #343b30 !important;
+  border-color: #4a5844 !important;
+}
+
+.theme-toggle {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #484538 !important;
+  border-radius: 50%;
+  color: #f3f0e8 !important;
+  background: #353329 !important;
+  font-size: 1.05rem;
+}
+
+.top-profile-button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0;
+  border: 1px solid transparent !important;
+  border-radius: 999px;
+  background: transparent !important;
+  text-align: inherit;
+}
+
+.top-profile-button:hover {
+  border-color: #484538 !important;
+}
+
+.top-profile-button:focus-visible {
+  outline: 2px solid #70cbb8;
+  outline-offset: 4px;
+}
+
+.top-profile-name {
+  display: block;
+  margin: 0 0 2px;
+  color: inherit;
+  font-weight: 600;
+}
+
+.theme-toggle:hover {
+  border-color: #70cbb8 !important;
+}
+
+.login-theme-toggle {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+
+html[data-theme="light"] body,
+html[data-theme="light"] #root,
+html[data-theme="light"] .app-shell,
+html[data-theme="light"] .login-page {
+  background: #f4efe4 !important;
+  color: #343a30 !important;
+}
+
+html[data-theme="light"] body {
+  background-image: url('./assets/cream-paper-background.png') !important;
+  background-position: center !important;
+  background-size: cover !important;
+  background-attachment: fixed !important;
+  background-repeat: no-repeat !important;
+}
+
+html[data-theme="light"] .sidebar {
+  background: #eee7d9 !important;
+  border-color: #ded3c0 !important;
+  box-shadow: 2px 0 12px rgba(75, 62, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .nav-block,
+html[data-theme="light"] .topbar,
+html[data-theme="light"] .glass-panel,
+html[data-theme="light"] .dashboard-card,
+html[data-theme="light"] .hero-block,
+html[data-theme="light"] .mini-summary,
+html[data-theme="light"] .login-card,
+html[data-theme="light"] .login-brand-card,
+html[data-theme="light"] .profile-panel-inner,
+html[data-theme="light"] .history-item,
+html[data-theme="light"] .alert-item,
+html[data-theme="light"] .report-item,
+html[data-theme="light"] .report-analysis-result,
+html[data-theme="light"] .report-metric,
+html[data-theme="light"] .login-alt-card,
+html[data-theme="light"] .login-summary-box,
+html[data-theme="light"] .login-stat,
+html[data-theme="light"] .profile-avatar-option,
+html[data-theme="light"] .mini-metrics div,
+html[data-theme="light"] .risk-box,
+html[data-theme="light"] .risk-metric-item,
+html[data-theme="light"] .assistant-box,
+html[data-theme="light"] .chat-message,
+html[data-theme="light"] .empty-state,
+html[data-theme="light"] .metric-tile,
+html[data-theme="light"] .mobile-frame,
+html[data-theme="light"] .mobile-card-body,
+html[data-theme="light"] .image-screening-upload,
+html[data-theme="light"] .image-screening-type select,
+html[data-theme="light"] .image-screening-clear,
+html[data-theme="light"] .image-screening-analyze,
+html[data-theme="light"] .search-box,
+html[data-theme="light"] .range-tabs {
+  color: #343a30 !important;
+  background: #fffdf8 !important;
+  border-color: #e2d8c7 !important;
+  box-shadow: 0 5px 18px rgba(75, 62, 42, 0.06);
+}
+
+html[data-theme="light"] .content-panel:has(.page-dashboard .hero-block) {
+  background: #f4efe4 !important;
+  color: #343a30 !important;
+}
+
+html[data-theme="light"] .content-panel:has(.page-dashboard .hero-block) > .topbar {
+  color: #343a30 !important;
+  border-color: #e2d8c7 !important;
+  background: #fffdf8 !important;
+}
+
+html[data-theme="light"] .page-dashboard > .glass-panel,
+html[data-theme="light"] .page-dashboard > .dashboard-card,
+html[data-theme="light"] .page-dashboard > .hero-block,
+html[data-theme="light"] .page-dashboard > .mini-summary {
+  color: #343a30 !important;
+  background: #fffdf8 !important;
+  border-color: #e2d8c7 !important;
+}
+
+html[data-theme="light"] .page-dashboard .live-vital-tile,
+html[data-theme="light"] .page-dashboard .history-item,
+html[data-theme="light"] .page-dashboard .latest-risk-result,
+html[data-theme="light"] .page-dashboard .risk-box,
+html[data-theme="light"] .page-dashboard .risk-metric-item {
+  color: #343a30 !important;
+  background: #f7f3ea !important;
+  border-color: #e2d8c7 !important;
+}
+
+html[data-theme="light"] .profile-avatar-option.selected {
+  background: #e3e9dc !important;
+  border-color: #60775a !important;
+}
+
+html[data-theme="light"] .profile-avatar-illustration,
+html[data-theme="light"] .top-avatar,
+html[data-theme="light"] .avatar,
+html[data-theme="light"] .profile-profile-avatar,
+html[data-theme="light"] .score-ring::before {
+  color: #343a30 !important;
+  background: #e3e9dc !important;
+  border-color: #cbd6c2 !important;
+}
+
+html[data-theme="light"] .app-shell *,
+html[data-theme="light"] .login-page * {
+  color: #343a30 !important;
+}
+
+html[data-theme="light"] .content-panel:has(.page-dashboard .hero-block) .topbar *,
+html[data-theme="light"] .content-panel:has(.page-dashboard .hero-block) .page-dashboard * {
+  color: #343a30 !important;
+}
+
+html[data-theme="light"] .content-panel:has(.page-dashboard .hero-block) .page-dashboard .history-item span,
+html[data-theme="light"] .content-panel:has(.page-dashboard .hero-block) .page-dashboard .history-item small,
+html[data-theme="light"] .content-panel:has(.page-dashboard .hero-block) .page-dashboard .live-vital-tile > span,
+html[data-theme="light"] .content-panel:has(.page-dashboard .hero-block) .page-dashboard .trend-legend,
+html[data-theme="light"] .content-panel:has(.page-dashboard .hero-block) .page-dashboard .chart-labels,
+html[data-theme="light"] .content-panel:has(.page-dashboard .hero-block) .page-dashboard .risk-left h4 {
+  color: #77786d !important;
+}
+
+html[data-theme="light"] .content-panel:has(.page-dashboard .hero-block) .page-dashboard .vital-badge.green { color: #173c2b !important; }
+html[data-theme="light"] .content-panel:has(.page-dashboard .hero-block) .page-dashboard .vital-badge.amber { color: #46330f !important; }
+html[data-theme="light"] .content-panel:has(.page-dashboard .hero-block) .page-dashboard .vital-badge.muted { color: #5f5b50 !important; }
+
+html[data-theme="light"] .app-shell input,
+html[data-theme="light"] .app-shell textarea,
+html[data-theme="light"] .app-shell select,
+html[data-theme="light"] .login-page input,
+html[data-theme="light"] .login-page textarea,
+html[data-theme="light"] .login-page select {
+  color: #343a30 !important;
+  background-color: #f7f3ea !important;
+  border-color: #d9cfbd !important;
+}
+
+html[data-theme="light"] .app-shell input::placeholder,
+html[data-theme="light"] .app-shell textarea::placeholder,
+html[data-theme="light"] .login-page input::placeholder,
+html[data-theme="light"] .login-page textarea::placeholder,
+html[data-theme="light"] .topbar p,
+html[data-theme="light"] .topbar small,
+html[data-theme="light"] .panel-row small,
+html[data-theme="light"] .history-item span,
+html[data-theme="light"] .history-item small,
+html[data-theme="light"] .live-vital-tile > span,
+html[data-theme="light"] .profile-meta,
+html[data-theme="light"] .image-screening-intro,
+html[data-theme="light"] .image-screening-guidance,
+html[data-theme="light"] .trend-legend,
+html[data-theme="light"] .chart-labels,
+html[data-theme="light"] .chart-y-labels,
+html[data-theme="light"] .field-group span,
+html[data-theme="light"] .message {
+  color: #77786d !important;
+}
+
+html[data-theme="light"] .brand-accent,
+html[data-theme="light"] .topbar h2 span,
+html[data-theme="light"] .link-button,
+html[data-theme="light"] .text-link {
+  color: #54765a !important;
+}
+
+html[data-theme="light"] .nav-item,
+html[data-theme="light"] .nav-item:hover:not(.active) {
+  color: #343a30 !important;
+}
+
+html[data-theme="light"] .nav-item.active {
+  color: #343a30 !important;
+  background: #e3e9dc !important;
+  border-color: #cbd6c2 !important;
+  box-shadow: inset 3px 0 #60775a;
+}
+
+html[data-theme="light"] .panel-icon,
+html[data-theme="light"] .metric-icon {
+  color: #54765a !important;
+  background: #e3e9dc !important;
+}
+
+html[data-theme="light"] .app-shell [class*="text-white"],
+html[data-theme="light"] .app-shell [class~="text-slate-100"],
+html[data-theme="light"] .app-shell [class~="text-slate-300"],
+html[data-theme="light"] .app-shell [class~="text-slate-400"] {
+  color: #343a30 !important;
+}
+
+html[data-theme="light"] .app-shell [class~="bg-white/30"],
+html[data-theme="light"] .app-shell [class~="bg-white/20"],
+html[data-theme="light"] .app-shell [class~="bg-white/10"] {
+  background: #f7f3ea !important;
+}
+
+html[data-theme="light"] .app-shell [class~="border-white/20"],
+html[data-theme="light"] .app-shell [class~="border-white/10"] {
+  border-color: #e2d8c7 !important;
+}
+
+html[data-theme="light"] .theme-toggle {
+  color: #343a30 !important;
+  background: #f7f3ea !important;
+  border-color: #d9cfbd !important;
+}
+
+html[data-theme="light"] .top-profile-button:hover {
+  border-color: #d9cfbd !important;
+  background: #f7f3ea !important;
+}
+
+html[data-theme="light"] .vital-badge.green { color: #173c2b !important; }
+html[data-theme="light"] .vital-badge.amber { color: #46330f !important; }
+html[data-theme="light"] .vital-badge.muted { color: #5f5b50 !important; }
+
+html[data-theme="light"] .app-shell .pill,
+html[data-theme="light"] .app-shell .tag,
+html[data-theme="light"] .app-shell .live-tag {
+  color: #4e6c49 !important;
+  background: #edf1e8 !important;
+  border-color: #d9e2d2 !important;
+}
+
+/* Keep the navigation dock centered and evenly spaced at every viewport size. */
+.app-shell > .sidebar {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 50;
+  display: flex;
+  width: max-content;
+  height: auto;
+  max-width: calc(100vw - 24px);
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: translateX(calc(-50% + var(--dock-offset-x, 0px)));
+  touch-action: none;
+  cursor: grab;
+}
+
+.app-shell > .sidebar:active {
+  cursor: grabbing;
+}
+
+.sidebar .nav-block {
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 9px;
+  border: 1px solid #3b392f !important;
+  border-radius: 999px;
+  background: #24231c !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28) !important;
+}
+
+.sidebar .nav-items {
+  display: flex;
+  width: max-content;
+  max-width: calc(100vw - 44px);
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px;
+  scrollbar-width: none;
+}
+
+.sidebar .nav-items::-webkit-scrollbar {
+  display: none;
+}
+
+.sidebar .nav-item,
+.sidebar .nav-item:hover:not(.active) {
+  position: relative;
+  display: grid;
+  width: 58px;
+  min-width: 58px;
+  height: 58px;
+  min-height: 58px;
+  flex: 0 0 58px;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: #d8d4c8 !important;
+  background: transparent !important;
+  box-shadow: none;
+}
+
+.sidebar .nav-item > span:first-child {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  color: inherit !important;
+}
+
+.sidebar .nav-item .dock-icon {
+  display: block;
+  width: 28px;
+  height: 28px;
+  color: inherit !important;
+}
+
+.sidebar .nav-item.active {
+  color: #b5e5ca !important;
+  border-color: #52604a !important;
+  background: #343b30 !important;
+  box-shadow: inset 0 0 0 1px rgba(181, 229, 202, 0.08);
+}
+
+.sidebar .nav-item:hover:not(.active),
+.sidebar .nav-item:focus-visible {
+  color: #f3f0e8 !important;
+  border-color: #484538 !important;
+  background: #302f27 !important;
+}
+
+.sidebar .nav-item::after {
+  bottom: calc(100% + 9px);
+  color: #f3f0e8 !important;
+  border-color: #484538;
+  background: #292820;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+
+html[data-theme="light"] .sidebar .nav-block {
+  border-color: rgba(255, 255, 255, 0.78) !important;
+  background: rgba(255, 253, 248, 0.92) !important;
+  box-shadow: 0 10px 26px rgba(75, 62, 42, 0.16) !important;
+}
+
+html[data-theme="light"] .sidebar .nav-item,
+html[data-theme="light"] .sidebar .nav-item:hover:not(.active) {
+  color: #595c52 !important;
+  background: transparent !important;
+}
+
+html[data-theme="light"] .sidebar .nav-item.active {
+  color: #54765a !important;
+  border-color: #d9e2d2 !important;
+  background: #e3e9dc !important;
+}
+
+html[data-theme="light"] .sidebar .nav-item:hover:not(.active),
+html[data-theme="light"] .sidebar .nav-item:focus-visible {
+  color: #343a30 !important;
+  border-color: #e2d8c7 !important;
+  background: #f7f3ea !important;
+}
+
+html[data-theme="light"] .sidebar .nav-item::after {
+  color: #343a30 !important;
+  border-color: #e2d8c7;
+  background: #fffdf8;
+  box-shadow: 0 5px 14px rgba(77, 69, 54, 0.14);
+}
+
+.app-shell .profile-meta {
+  color: #ded9cc !important;
+  background: #24231c !important;
+  border-color: #3b392f !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] .app-shell .profile-meta {
+  color: #595c52 !important;
+  background: #fffdf8 !important;
+  border-color: #e2d8c7 !important;
+  box-shadow: 0 5px 18px rgba(75, 62, 42, 0.06) !important;
+}
+
+.app-shell .image-screening-notice {
+  color: #ded9cc !important;
+  background: #302b1e !important;
+  border-color: #55472b !important;
+}
+
+.app-shell .image-screening-notice strong {
+  color: #f0cc78 !important;
+}
+
+.app-shell .image-screening-notice p {
+  color: #c5bdab !important;
+}
+
+html[data-theme="light"] .app-shell .image-screening-notice {
+  color: #595341 !important;
+  background: #f6f0e1 !important;
+  border-color: #e7d8b4 !important;
+}
+
+html[data-theme="light"] .app-shell .image-screening-notice strong {
+  color: #78643b !important;
+}
+
+html[data-theme="light"] .app-shell .image-screening-notice p {
+  color: #77715f !important;
+}
+
+/* Keep native select controls and their menus aligned with the active theme. */
+.app-shell select,
+.login-page select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 40px;
+  padding-right: 38px !important;
+  border-radius: 12px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23c5bdab' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'/%3E%3C/svg%3E") !important;
+  background-position: right 12px center !important;
+  background-repeat: no-repeat !important;
+  background-size: 16px !important;
+}
+
+/* This control has its own compact layout; keep its native single arrow. */
+.app-shell .image-screening-type select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 12px !important;
+  background: #24231c !important;
+  background-image: none !important;
+  background-repeat: no-repeat !important;
+}
+
+html[data-theme="light"] .app-shell .image-screening-type select {
+  background: #fffdf8 !important;
+  background-image: none !important;
+  background-repeat: no-repeat !important;
+}
+
+.app-shell select option,
+.login-page select option {
+  color: #f3f0e8;
+  background: #292820;
+}
+
+html[data-theme="light"] .app-shell select,
+html[data-theme="light"] .login-page select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23595c52' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'/%3E%3C/svg%3E") !important;
+}
+
+html[data-theme="light"] .app-shell select option,
+html[data-theme="light"] .login-page select option {
+  color: #343a30;
+  background: #f7f3ea;
 }

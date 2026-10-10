@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = 'http://localhost:8000';
+const API_BASE_URL = (process.env.REACT_APP_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
 export const healthService = {
   async login(credentials) {
@@ -64,15 +64,28 @@ export const healthService = {
     return response.data;
   },
   async saveHealthLog(userId, data) {
-    const response = await axios.post(`${API_BASE_URL}/user/log?user_id=${userId}`, data);
+    const response = await axios.post(`${API_BASE_URL}/user/log`, data, { params: { user_id: userId } });
     return response.data;
   },
   async getUserHistory(userId) {
-    const response = await axios.get(`${API_BASE_URL}/user/history/${userId}`);
+    const response = await axios.get(`${API_BASE_URL}/user/history/${encodeURIComponent(userId)}`);
     return response.data;
   },
   async updateProfile(profile) {
     const response = await axios.post(`${API_BASE_URL}/user/profile`, profile);
+    return response.data;
+  },
+  async saveReportResult(userId, resultType, result, timestamp) {
+    const response = await axios.post(`${API_BASE_URL}/user/reports`, {
+      user_id: userId,
+      result_type: resultType,
+      result,
+      timestamp,
+    });
+    return response.data.report;
+  },
+  async getReportResults(userId) {
+    const response = await axios.get(`${API_BASE_URL}/user/reports/${encodeURIComponent(userId)}`);
     return response.data;
   }
 };

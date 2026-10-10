@@ -1,6 +1,6 @@
 import React from 'react';
 
-const RiskCard = ({ riskLevel, recommendations, explanation }) => {
+const RiskCard = ({ riskLevel, riskScore, recommendations, explanation }) => {
   const colors = {
     'Low Risk': {
       container: 'bg-green-500/30 text-green-100 border-green-500/50',
@@ -33,6 +33,12 @@ const RiskCard = ({ riskLevel, recommendations, explanation }) => {
         </h3>
         <div className={`h-12 w-12 rounded-full ${theme.accent} animate-pulse shadow-lg`} />
       </div>
+
+      {riskScore !== undefined && (
+        <p className="mb-4 text-white text-lg">
+          Model-estimated 10-year CHD score: <strong>{riskScore}%</strong>
+        </p>
+      )}
 
       {explanation && (
         <div className="mb-6 p-4 bg-white/10 rounded-2xl border border-white/10 text-white text-sm italic leading-relaxed opacity-90">

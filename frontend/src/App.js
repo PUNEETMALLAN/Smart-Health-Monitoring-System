@@ -122,11 +122,31 @@ function App() {
     || new URL(window.location.href).searchParams.has('reset_password')
   );
   const [view, setView] = useState('dashboard');
+  const [dockOffsetX, setDockOffsetX] = useState(() => {
+    try {
+      return Number(localStorage.getItem('health_dock_offset_x')) || 0;
+    } catch (error) {
+      return 0;
+    }
+  });
+  const dockDrag = useRef(null);
+  const suppressDockClick = useRef(false);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('health_theme') === 'light' ? 'light' : 'dark';
+    } catch (error) {
+      return 'dark';
+    }
+  });
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
   const [healthHistory, setHealthHistory] = useState([]);
+  const [analysisActivities, setAnalysisActivities] = useState([]);
   const [latestPrediction, setLatestPrediction] = useState(null);
-  const [reportAnalysis, setReportAnalysis] = useState(null);
+  const [savedReports, setSavedReports] = useState([]);
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportsError, setReportsError] = useState('');
+  const [reportsReloadKey, setReportsReloadKey] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
   const [historySearch, setHistorySearch] = useState('');
@@ -149,6 +169,52 @@ function App() {
     blood_group: '',
     avatar_id: getDefaultProfileAvatar(user?.gender).id,
   });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('health_theme', theme);
+    } catch (error) {
+      // The selected theme still applies for this session if storage is unavailable.
+    }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((current) => (current === 'dark' ? 'light' : 'dark'));
+
+  const handleDockPointerDown = (event) => {
+    if (event.button !== 0) return;
+    dockDrag.current = { startX: event.clientX, startOffset: dockOffsetX, currentOffset: dockOffsetX, moved: false };
+    // Capture on the pressed dock item so its normal click still reaches the button.
+    const dockItem = event.target.closest('.nav-item');
+    dockItem?.setPointerCapture(event.pointerId);
+  };
+
+  const handleDockPointerMove = (event) => {
+    if (!dockDrag.current) return;
+    const drag = dockDrag.current;
+    const deltaX = event.clientX - drag.startX;
+    if (Math.abs(deltaX) > 4) drag.moved = true;
+    if (!drag.moved) return;
+
+    const dockWidth = event.currentTarget.getBoundingClientRect().width;
+    const maxOffset = Math.max(0, (window.innerWidth - dockWidth) / 2 - 12);
+    drag.currentOffset = Math.min(maxOffset, Math.max(-maxOffset, drag.startOffset + deltaX));
+    setDockOffsetX(drag.currentOffset);
+  };
+
+  const handleDockPointerUp = () => {
+    if (!dockDrag.current) return;
+    if (dockDrag.current.moved) {
+      suppressDockClick.current = true;
+      try {
+        localStorage.setItem('health_dock_offset_x', String(dockDrag.current.currentOffset));
+      } catch (error) {
+        // Keep the dock position for this session if storage is unavailable.
+      }
+      window.setTimeout(() => { suppressDockClick.current = false; }, 0);
+    }
+    dockDrag.current = null;
+  };
 
   useEffect(() => {
     if (hasAccountAction.current) {
@@ -202,6 +268,88 @@ function App() {
     return () => { cancelled = true; };
   }, [isAuthenticated, user?.user_id]);
 
+  useEffect(() => {
+    if (!isAuthenticated || !user?.user_id) {
+      setAnalysisActivities([]);
+      return;
+    }
+    try {
+      const savedActivities = localStorage.getItem(`health_activity_${user.user_id}`);
+      setAnalysisActivities(savedActivities ? JSON.parse(savedActivities) : []);
+    } catch (error) {
+      setAnalysisActivities([]);
+    }
+  }, [isAuthenticated, user?.user_id]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !user?.user_id) {
+      setSavedReports([]);
+      return undefined;
+    }
+
+    let cancelled = false;
+    setReportsLoading(true);
+    setReportsError('');
+    healthService.getReportResults(user.user_id)
+      .then((reports) => {
+        if (!cancelled) {
+          setSavedReports((current) => [
+            ...reports,
+            ...current.filter((report) => String(report._id).startsWith('pending-')),
+          ]);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setReportsError('Could not load saved reports. Check your connection and try again.');
+      })
+      .finally(() => {
+        if (!cancelled) setReportsLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [isAuthenticated, user?.user_id, reportsReloadKey]);
+
+  const addAnalysisActivity = (activity) => {
+    const entry = { ...activity, id: `${Date.now()}-${Math.random()}`, timestamp: activity.timestamp || new Date().toISOString() };
+    const next = [...analysisActivities, entry];
+    setAnalysisActivities(next);
+    if (user?.user_id) {
+      try {
+        localStorage.setItem(`health_activity_${user.user_id}`, JSON.stringify(next));
+      } catch (error) {
+        // Keep this result visible for the current session if browser storage is unavailable.
+      }
+    }
+  };
+
+  const saveAnalysisResult = async (resultType, result, timestamp) => {
+    if (!user?.user_id) return;
+    const localId = `pending-${Date.now()}-${Math.random()}`;
+    const pendingReport = {
+      _id: localId,
+      user_id: user.user_id,
+      result_type: resultType,
+      result,
+      timestamp: timestamp || new Date().toISOString(),
+    };
+    setSavedReports((current) => [pendingReport, ...current]);
+    setReportsError('');
+    try {
+      const savedReport = await healthService.saveReportResult(
+        user.user_id,
+        resultType,
+        result,
+        pendingReport.timestamp
+      );
+      setSavedReports((current) => [
+        savedReport,
+        ...current.filter((item) => item._id !== localId && item._id !== savedReport._id),
+      ]);
+    } catch (error) {
+      setReportsError('This result is visible for now, but could not be saved. Check the backend storage and try again.');
+    }
+  };
+
   const handleLogin = (userData) => {
     setUser(userData);
     setIsAuthenticated(true);
@@ -247,11 +395,36 @@ function App() {
     const record = { data, timestamp };
     setHealthHistory((current) => [...current, record].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp)));
     setLatestPrediction({ data, prediction, timestamp });
+    saveAnalysisResult('health-risk', { data, prediction }, timestamp);
+    addAnalysisActivity({
+      type: 'Health risk analysis',
+      timestamp,
+      summary: `${prediction.risk_level} · Estimated score ${prediction.estimated_risk_percent}%`,
+    });
   };
 
   const handleReportAnalysisComplete = (analysis) => {
-    setReportAnalysis(analysis);
+    saveAnalysisResult('health-report', analysis, analysis.analyzed_at);
+    addAnalysisActivity({
+      type: 'Health report analysis',
+      timestamp: analysis.analyzed_at,
+      summary: `${analysis.file_name}: ${analysis.summary}`,
+    });
     setView('reports');
+  };
+
+  const handleImageScreeningComplete = ({ imageType, fileName, result }) => {
+    const detail = imageType === 'bone-xray'
+      ? result.prediction
+      : result.matches.map((match) => match.category.replaceAll('_', ' ')).join(', ');
+    addAnalysisActivity({
+      type: imageType === 'bone-xray' ? 'Bone X-ray screening' : 'Skin image screening',
+      summary: `${fileName}: ${detail}`,
+    });
+    saveAnalysisResult(imageType === 'bone-xray' ? 'bone-xray' : 'skin-scan', {
+      file_name: fileName,
+      ...result,
+    });
   };
 
   const latestRecord = healthHistory[healthHistory.length - 1];
@@ -326,14 +499,27 @@ function App() {
     });
 
   if (!isAuthenticated) {
-    return <Login onLogin={handleLogin} />;
+    return <Login onLogin={handleLogin} theme={theme} onToggleTheme={toggleTheme} />;
   }
 
   const [pageTitle, pageSubtitle] = pageCopy[view];
 
   return (
     <div className="app-shell">
-      <aside className="sidebar glass-panel">
+      <aside
+        className="sidebar glass-panel"
+        style={{ '--dock-offset-x': `${dockOffsetX}px` }}
+        onPointerDown={handleDockPointerDown}
+        onPointerMove={handleDockPointerMove}
+        onPointerUp={handleDockPointerUp}
+        onPointerCancel={handleDockPointerUp}
+        onClickCapture={(event) => {
+          if (suppressDockClick.current) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
+      >
         <div className="brand-row">
           <img className="brand-mark" src="/smart-health-mark.png" alt="" />
           <div className="brand-text">
@@ -388,13 +574,29 @@ function App() {
                 {historySearch && <button className="clear-search" type="button" onClick={() => setHistorySearch('')} aria-label="Clear history search">×</button>}
               </label>
             )}
-            <div className="top-date-box">
-              <p>{user?.name || 'John Doe'}</p>
-              <small>Premium User</small>
-            </div>
-            <div className="top-avatar" aria-label={`${getProfileAvatar(user?.avatar_id, user?.gender).label} profile picture`}>
-              {getProfileAvatar(user?.avatar_id, user?.gender).emoji}
-            </div>
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            >
+              <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+            </button>
+            <button
+              type="button"
+              className="top-profile-button"
+              onClick={() => setView('profile')}
+              aria-label="Open your profile"
+              title="Open your profile"
+            >
+              <span className="top-date-box">
+                <span className="top-profile-name">{user?.name || 'John Doe'}</span>
+              </span>
+              <span className="top-avatar" aria-hidden="true">
+                {getProfileAvatar(user?.avatar_id, user?.gender).emoji}
+              </span>
+            </button>
           </div>
         </header>
 
@@ -402,29 +604,7 @@ function App() {
           {view === 'dashboard' && (
             <>
           <section className="glass-panel hero-block">
-            <div className="panel-row between">
-              <div className="section-heading">
-                <span className="panel-icon">❤</span>
-                <div>
-                  <strong>Today’s Vitals</strong>
-                  <small>{latestRecord ? `Submitted ${new Date(latestRecord.timestamp).toLocaleString()}` : 'No readings submitted'}</small>
-                </div>
-              </div>
-              <span className={`live-tag ${latestRecord ? '' : 'waiting'}`}><i /> {latestRecord ? 'Saved entry' : 'Awaiting entry'}</span>
-            </div>
-
-            {historyLoading ? <EmptyState>Loading your saved readings…</EmptyState> : !latestRecord ? (
-              <EmptyState onAction={() => setView('prediction')} action="Enter health details">
-                Your readings will appear here after your first health analysis.
-              </EmptyState>
-            ) : (
-              <div className="metric-row">
-                <MetricTiny label="Heart Rate" value={latestRecord.data.heart_rate} unit="bpm" color="cyan" />
-                <MetricTiny label="Blood Pressure" value={`${latestRecord.data.systolic_bp}/${latestRecord.data.diastolic_bp}`} unit="mmHg" color="mint" />
-                <MetricTiny label="Blood Sugar" value={latestRecord.data.blood_sugar} unit="mg/dL" color="purple" />
-                <MetricTiny label="BMI" value={latestRecord.data.bmi} unit="" color="blue" />
-              </div>
-            )}
+            <LiveVitalsPanel record={latestRecord} loading={historyLoading} />
             {historyError && <p className="inline-error">{historyError}</p>}
           </section>
 
@@ -444,6 +624,31 @@ function App() {
             ) : (
               <EmptyState onAction={() => setView('prediction')} action="Analyze your health">
                 No risk result yet.
+              </EmptyState>
+            )}
+          </section>
+
+          <section className="glass-panel dashboard-card card-span-2 activity-card">
+            <div className="panel-row between">
+              <div>
+                <span className="panel-icon small">◷</span>
+                <strong>Analysis &amp; Scan Activity</strong>
+              </div>
+              {analysisActivities.length > 0 && <span className="tag">{analysisActivities.length} results</span>}
+            </div>
+            {analysisActivities.length ? (
+              <div className="history-grid">
+                {[...analysisActivities].reverse().map((activity) => (
+                  <div key={activity.id} className="history-item">
+                    <span>{new Date(activity.timestamp).toLocaleString()}</span>
+                    <strong>{activity.type}</strong>
+                    <small>{activity.summary}</small>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState onAction={() => setView('prediction')} action="Analyze health or a report">
+                Completed health analyses, report analyses, and image scans will appear here.
               </EmptyState>
             )}
           </section>
@@ -474,7 +679,7 @@ function App() {
 
             {latestPrediction ? <div className="risk-box">
               <div className="risk-left">
-                <h4>Cardiovascular Risk</h4>
+                <h4>10-Year CHD Risk</h4>
                 <strong>{latestPrediction.prediction.risk_level}</strong>
               </div>
               <div className="risk-icon">⚕</div>
@@ -483,11 +688,22 @@ function App() {
             {latestPrediction && <div className="risk-metrics">
               {[
                 ['Age', latestPrediction.data.age],
+                ...(latestPrediction.prediction.estimated_risk_percent === undefined ? [] : [
+                  ['Estimated 10-year CHD score', `${latestPrediction.prediction.estimated_risk_percent}%`],
+                ]),
                 ['Blood Pressure', `${latestPrediction.data.systolic_bp}/${latestPrediction.data.diastolic_bp}`],
                 ['Blood Sugar', latestPrediction.data.blood_sugar],
                 ['BMI', latestPrediction.data.bmi],
                 ['Exercise', latestPrediction.data.exercise ? 'Yes' : 'No'],
                 ['Smoking', latestPrediction.data.smoking ? 'Yes' : 'No'],
+                ...(latestPrediction.data.cigs_per_day === undefined ? [] : [
+                  ['Cigarettes per day', latestPrediction.data.cigs_per_day],
+                  ['Total cholesterol', `${latestPrediction.data.tot_chol} mg/dL`],
+                  ['Taking BP medication', latestPrediction.data.bp_meds ? 'Yes' : 'No'],
+                  ['Prior stroke', latestPrediction.data.prevalent_stroke ? 'Yes' : 'No'],
+                  ['Diagnosed hypertension', latestPrediction.data.prevalent_hyp ? 'Yes' : 'No'],
+                  ['Diabetes', latestPrediction.data.diabetes ? 'Yes' : 'No'],
+                ]),
               ].map(([label, value]) => (
                 <div key={label} className="risk-metric-item">
                   <span>{label}</span>
@@ -538,7 +754,7 @@ function App() {
             </form>
           </section>}
 
-          {view === 'image-screening' && <ImageScreening />}
+          {view === 'image-screening' && <ImageScreening onScreeningComplete={handleImageScreeningComplete} />}
 
           {view === 'history' && <section className="glass-panel dashboard-card history-card">
             <div className="panel-row between">
@@ -565,39 +781,84 @@ function App() {
             <div className="panel-row between">
               <div>
                 <span className="panel-icon small">◫</span>
-                <strong>Health Reports</strong>
+                <strong>Saved Health Results</strong>
+              </div>
+              <div className="reports-actions">
+                <span className="tag">{savedReports.length} results</span>
+                <button className="report-analyze-again" type="button" onClick={() => setView('prediction')}>Analyze another</button>
               </div>
             </div>
-            {reportAnalysis ? (
-              <article className="report-analysis-result">
-                <div className="report-analysis-heading">
-                  <div>
-                    <strong>{reportAnalysis.file_name}</strong>
-                    <small>{reportAnalysis.file_type} · Analyzed {new Date(reportAnalysis.analyzed_at).toLocaleString()}</small>
-                  </div>
-                  <span className="tag">Confidence: {reportAnalysis.confidence_score}</span>
-                </div>
-                <p className="report-analysis-summary">{reportAnalysis.summary}</p>
-                <p className="report-disclaimer">This AI-generated summary is for informational purposes only and is not a medical diagnosis. Consult a qualified healthcare professional about your results.</p>
-                <h3>Detected measurements</h3>
-                <div className="report-metrics-grid">
-                  {Object.entries(reportAnalysis.detected_metrics).map(([metric, value]) => (
-                    <div key={metric} className="report-metric">
-                      <span>{metric.replaceAll('_', ' ')}</span>
-                      <strong>{value || 'Not found'}</strong>
-                    </div>
-                  ))}
-                </div>
-                <h3>Recommended next steps</h3>
-                <ul className="report-recommendations">
-                  {reportAnalysis.recommendations.map((recommendation, index) => (
-                    <li key={`${index}-${recommendation}`}>{recommendation}</li>
-                  ))}
-                </ul>
-                <button className="report-analyze-again" onClick={() => setView('prediction')}>Analyze another report</button>
-              </article>
+            {reportsError && <p className="profile-form-message error" role="alert">{reportsError}</p>}
+            {reportsError && savedReports.length === 0 && (
+              <button type="button" className="report-analyze-again" onClick={() => setReportsReloadKey((key) => key + 1)}>Retry loading results</button>
+            )}
+            {reportsLoading && savedReports.length === 0 ? <EmptyState loading>Loading saved results…</EmptyState> : savedReports.length ? (
+              <div className="saved-reports-list">
+                {savedReports.map((report) => {
+                  const result = report.result || {};
+                  const prediction = result.prediction || {};
+                  const typeLabels = {
+                    'health-risk': 'Health risk analysis',
+                    'health-report': 'Uploaded health report',
+                    'skin-scan': 'Skin image scan',
+                    'bone-xray': 'Bone X-ray scan',
+                  };
+                  return (
+                    <article className="report-analysis-result saved-report-result" key={report._id}>
+                      <div className="report-analysis-heading">
+                        <div>
+                          <strong>{result.file_name || typeLabels[report.result_type] || 'Health result'}</strong>
+                          <small>{typeLabels[report.result_type] || 'Health result'} · {new Date(report.timestamp).toLocaleString()}</small>
+                        </div>
+                        {report.result_type === 'health-report' && result.confidence_score && <span className="tag">Confidence: {result.confidence_score}</span>}
+                      </div>
+
+                      {report.result_type === 'health-report' && <>
+                        <p className="report-analysis-summary">{result.summary}</p>
+                        <h3>Detected measurements</h3>
+                        <div className="report-metrics-grid">
+                          {Object.entries(result.detected_metrics || {}).map(([metric, value]) => (
+                            <div key={metric} className="report-metric">
+                              <span>{metric.replaceAll('_', ' ')}</span>
+                              <strong>{value || 'Not found'}</strong>
+                            </div>
+                          ))}
+                        </div>
+                        {Array.isArray(result.recommendations) && result.recommendations.length > 0 && <>
+                          <h3>Recommended next steps</h3>
+                          <ul className="report-recommendations">
+                            {result.recommendations.map((recommendation, index) => (
+                              <li key={`${index}-${recommendation}`}>{recommendation}</li>
+                            ))}
+                          </ul>
+                        </>}
+                      </>}
+
+                      {report.result_type === 'health-risk' && <>
+                        <div className="risk-box saved-report-risk">
+                          <strong>{prediction.risk_level || 'Risk result'}</strong>
+                          {prediction.estimated_risk_percent !== undefined && <span>Estimated score: {prediction.estimated_risk_percent}%</span>}
+                        </div>
+                        <p className="report-analysis-summary">{prediction.explanation}</p>
+                        {result.data && <p className="saved-report-reading">Blood pressure {result.data.systolic_bp}/{result.data.diastolic_bp} mmHg · Glucose {result.data.blood_sugar} mg/dL · BMI {result.data.bmi}</p>}
+                      </>}
+
+                      {(report.result_type === 'skin-scan' || report.result_type === 'bone-xray') && <>
+                        {result.prediction && <p className="report-analysis-summary">Screening result: <strong>{result.prediction}</strong></p>}
+                        {Array.isArray(result.matches) && <>
+                          <h3>Matching dataset categories</h3>
+                          <ul className="report-recommendations">
+                            {result.matches.map((match) => <li key={match.category}>{String(match.category).replaceAll('_', ' ')}</li>)}
+                          </ul>
+                        </>}
+                        <p className="report-disclaimer">Experimental screening result only; not a diagnosis or a substitute for assessment by a qualified healthcare professional.</p>
+                      </>}
+                    </article>
+                  );
+                })}
+              </div>
             ) : (
-              <EmptyState onAction={() => setView('prediction')} action="Analyze a report">No report results yet. Upload a report to view its analysis here.</EmptyState>
+              <EmptyState onAction={() => setView('prediction')} action="Analyze a report">No saved results yet. Health analyses, uploaded reports, and image scans will be saved here.</EmptyState>
             )}
           </section>}
 
@@ -787,15 +1048,70 @@ function HealthTrendChart({ history }) {
   );
 }
 
-function MetricTiny({ label, value, unit, color }) {
+function LiveVitalsPanel({ record, loading }) {
+  const data = record?.data;
+  const values = [
+    {
+      label: 'Blood pressure',
+      value: data ? `${data.systolic_bp}/${data.diastolic_bp}` : '—',
+      unit: data ? 'mmHg' : '',
+      badge: data ? (data.systolic_bp >= 130 || data.diastolic_bp >= 80 ? 'Stage 1 high' : 'In range') : 'No reading',
+      tone: data ? (data.systolic_bp >= 130 || data.diastolic_bp >= 80 ? 'amber' : 'green') : 'muted',
+    },
+    {
+      label: 'Blood sugar',
+      value: data ? data.blood_sugar : '—',
+      unit: data ? 'mg/dL' : '',
+      badge: data ? (data.blood_sugar >= 100 ? 'Above 100 mg/dL' : 'Below 100 mg/dL') : 'No reading',
+      tone: data ? (data.blood_sugar >= 100 ? 'amber' : 'green') : 'muted',
+    },
+    {
+      label: 'BMI',
+      value: data ? data.bmi : '—',
+      unit: '',
+      badge: data ? (data.bmi >= 25 ? 'Overweight' : 'In range') : 'No reading',
+      tone: data ? (data.bmi >= 25 ? 'amber' : 'green') : 'muted',
+    },
+    {
+      label: 'Heart rate',
+      value: data ? data.heart_rate : '—',
+      unit: data ? 'bpm' : '',
+      badge: data ? (data.heart_rate >= 60 && data.heart_rate <= 100 ? 'Normal' : 'Review reading') : 'No reading',
+      tone: data ? (data.heart_rate >= 60 && data.heart_rate <= 100 ? 'green' : 'amber') : 'muted',
+    },
+    {
+      label: 'Smoking',
+      value: data ? (data.smoking ? 'Yes' : 'No') : '—',
+      unit: '',
+      badge: data ? (data.smoking ? 'Recorded' : 'Good') : 'No reading',
+      tone: data ? (data.smoking ? 'amber' : 'green') : 'muted',
+    },
+    {
+      label: 'Exercise',
+      value: data ? (data.exercise ? 'Yes' : 'No') : '—',
+      unit: '',
+      badge: data ? (data.exercise ? 'Active' : 'Not active') : 'No reading',
+      tone: data ? (data.exercise ? 'green' : 'muted') : 'muted',
+    },
+  ];
+
   return (
-    <div className={`metric-tile ${color}`}>
-      <div className="metric-heading"><span className="metric-icon">{label === 'Heart Rate' ? '♥' : label === 'Blood Pressure' ? '✚' : label === 'SpO₂' ? '◉' : '♨'}</span><small>{label}</small></div>
-      <strong>{value}<small className="metric-unit">{unit}</small></strong>
-      <svg viewBox="0 0 180 30" className="tiny-wave" aria-hidden="true">
-        <path d="M0 22 C18 19 19 10 34 15 S51 24 68 17 S86 8 101 13 S126 25 143 15 S163 9 180 4" />
-      </svg>
-    </div>
+    <>
+      <div className="live-vitals-heading">
+        <strong>Your vitals</strong>
+      </div>
+      {loading ? <p className="live-vitals-loading">Loading saved readings…</p> : (
+        <div className="live-vitals-grid">
+          {values.map((item) => (
+            <div className="live-vital-tile" key={item.label}>
+              <span>{item.label}</span>
+              <strong>{item.value}{item.unit && <small>{item.unit}</small>}</strong>
+              <em className={`vital-badge ${item.tone}`}>{item.badge}</em>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 

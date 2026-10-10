@@ -4,7 +4,7 @@ import { healthService } from '../services/healthService';
 const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
 const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-const ImageScreening = () => {
+const ImageScreening = ({ onScreeningComplete }) => {
   const [imageType, setImageType] = useState('skin');
   const [image, setImage] = useState(null);
   const [error, setError] = useState('');
@@ -66,7 +66,9 @@ const ImageScreening = () => {
       const screenImage = imageType === 'skin'
         ? healthService.screenSkinImage
         : healthService.screenBoneXray;
-      setResult(await screenImage(image));
+      const screeningResult = await screenImage(image);
+      setResult(screeningResult);
+      onScreeningComplete?.({ imageType, fileName: image.name, result: screeningResult });
     } catch (requestError) {
       setError(
         requestError.response?.data?.detail ||

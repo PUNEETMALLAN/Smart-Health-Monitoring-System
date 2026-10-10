@@ -1,6 +1,9 @@
 import os
+import json
+import sqlite3
 import socket
 import uuid
+from pathlib import Path
 
 try:
     from motor.motor_asyncio import AsyncIOMotorClient
@@ -80,12 +83,55 @@ class MemoryCursor:
         return self._docs[:length]
 
 
+class SQLiteReportResults:
+    """Persistent report-result storage when the MongoDB service is unavailable."""
+
+    def __init__(self, database_path):
+        self.database_path = Path(database_path)
+        self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.database_path) as connection:
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS report_results "
+                "(id TEXT PRIMARY KEY, user_id TEXT NOT NULL, timestamp TEXT NOT NULL, document TEXT NOT NULL)"
+            )
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS report_results_user_timestamp "
+                "ON report_results (user_id, timestamp)"
+            )
+
+    async def insert_one(self, document):
+        saved_document = dict(document)
+        saved_document.setdefault("_id", str(uuid.uuid4()))
+        serialized = json.dumps(saved_document, ensure_ascii=False)
+        with sqlite3.connect(self.database_path, timeout=10) as connection:
+            connection.execute(
+                "INSERT INTO report_results (id, user_id, timestamp, document) VALUES (?, ?, ?, ?)",
+                (
+                    saved_document["_id"],
+                    saved_document["user_id"],
+                    saved_document["timestamp"],
+                    serialized,
+                ),
+            )
+        return type("InsertResult", (), {"inserted_id": saved_document["_id"]})()
+
+    def find(self, query):
+        user_id = query.get("user_id")
+        with sqlite3.connect(self.database_path, timeout=10) as connection:
+            rows = connection.execute(
+                "SELECT document FROM report_results WHERE user_id = ? ORDER BY timestamp DESC",
+                (user_id,),
+            ).fetchall()
+        return MemoryCursor([json.loads(row[0]) for row in rows])
+
+
 # In a real production app, these would be environment variables
 MONGO_DETAILS = os.getenv("MONGO_DETAILS", "mongodb://localhost:27017")
 
 client = None
 user_collection = None
 health_logs_collection = None
+report_results_collection = None
 
 if AsyncIOMotorClient is not None and _mongo_available():
     try:
@@ -93,6 +139,7 @@ if AsyncIOMotorClient is not None and _mongo_available():
         database = client.smart_health_db
         user_collection = database.get_collection("users")
         health_logs_collection = database.get_collection("health_logs")
+        report_results_collection = database.get_collection("report_results")
     except Exception:
         client = None
 
@@ -100,6 +147,14 @@ if user_collection is None:
     user_collection = MemoryCollection("users")
 if health_logs_collection is None:
     health_logs_collection = MemoryCollection("health_logs")
+if report_results_collection is None:
+    report_database_path = Path(os.getenv(
+        "HEALTH_REPORT_DB_PATH",
+        str(Path(__file__).resolve().parent / "data" / "health_reports.sqlite3"),
+    ))
+    if not report_database_path.is_absolute():
+        report_database_path = Path(__file__).resolve().parents[1] / report_database_path
+    report_results_collection = SQLiteReportResults(report_database_path)
 
 
 async def create_user(user_data):
@@ -117,3 +172,13 @@ async def save_health_log(log_data):
 async def get_health_history(user_id):
     cursor = health_logs_collection.find({"user_id": user_id})
     return await cursor.to_list(length=100)
+
+
+async def save_report_result(report_data):
+    result = await report_results_collection.insert_one(report_data)
+    return str(result.inserted_id)
+
+
+async def get_report_results(user_id):
+    cursor = report_results_collection.find({"user_id": user_id})
+    return await cursor.to_list(length=None)

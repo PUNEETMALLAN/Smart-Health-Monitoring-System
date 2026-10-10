@@ -1,3 +1,27 @@
+# Model training
+
+The health prediction endpoint uses the Framingham Heart Study dataset to estimate the dataset's
+10-year coronary heart disease outcome (`TenYearCHD`). Train its model from the repository root:
+
+```sh
+backend/.venv/bin/python -m pip install -r backend/requirements.txt -r ml/requirements.txt
+backend/.venv/bin/python -m ml.train_model
+```
+
+KaggleHub downloads `aasheesh200/framingham-heart-study-dataset` if it is not already cached.
+To use a local copy instead:
+
+```sh
+backend/.venv/bin/python -m ml.train_model --dataset-root /path/to/framingham-dataset
+```
+
+The dataset root must contain one CSV with the Framingham feature columns and `TenYearCHD`.
+Rows missing any model input or target are excluded. Training reports metrics on a held-out,
+stratified test split and writes the generated artifact to
+`ml/artifacts/framingham_heart_model.joblib`; this artifact is ignored by Git. The `/predict`
+endpoint returns a model-estimated score, not a calibrated personal probability or diagnosis.
+The Framingham dataset and held-out metrics do not establish clinical validity.
+
 # Skin image screening prototype
 
 This experimental module extracts HOG texture and RGB color-histogram features from skin images
