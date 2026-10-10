@@ -152,28 +152,8 @@ const ImageScreening = ({ onScreeningComplete }) => {
 
       {result && (
         <div className="image-screening-result" aria-live="polite">
-          <h3>{imageType === 'skin' ? 'Top matching skin dataset categories' : 'Bone X-ray screening result'}</h3>
+          <h3>Screening result</h3>
           {imageType === 'bone-xray' && <strong>{result.prediction}</strong>}
-          <p>
-            This experimental model's ranked matches are not probabilities or diagnoses. On the held-out dataset,
-            accuracy was {(result.evaluation.held_out_accuracy * 100).toFixed(1)}% and balanced
-            accuracy was {(result.evaluation.held_out_balanced_accuracy * 100).toFixed(1)}%
-            {' '}across {result.evaluation.test_samples} images. These figures do not establish
-            clinical performance.
-          </p>
-          {imageType === 'bone-xray' && (
-            <>
-              <p>
-                Held-out sensitivity was {(result.evaluation.held_out_sensitivity * 100).toFixed(1)}%;
-                specificity was {(result.evaluation.held_out_specificity * 100).toFixed(1)}%.
-              </p>
-              <p>
-                The dataset’s published split CSVs list fracture-positive images; non-fracture
-                controls were randomly assigned across train/validation/test splits. A
-                non-fracture-class result does not rule out a fracture.
-              </p>
-            </>
-          )}
           <ol>
             {result.matches.map((match) => (
               <li key={match.category}>

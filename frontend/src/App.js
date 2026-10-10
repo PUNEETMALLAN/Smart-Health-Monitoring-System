@@ -846,7 +846,7 @@ function App() {
                       {(report.result_type === 'skin-scan' || report.result_type === 'bone-xray') && <>
                         {result.prediction && <p className="report-analysis-summary">Screening result: <strong>{result.prediction}</strong></p>}
                         {Array.isArray(result.matches) && <>
-                          <h3>Matching dataset categories</h3>
+                          <h3>Result matches</h3>
                           <ul className="report-recommendations">
                             {result.matches.map((match) => <li key={match.category}>{String(match.category).replaceAll('_', ' ')}</li>)}
                           </ul>
