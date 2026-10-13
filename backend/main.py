@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 import base64
 import asyncio
 import hashlib
@@ -132,7 +132,13 @@ class LoginRequest(BaseModel):
 
 class ChatMessage(BaseModel):
     role: Literal["user", "assistant"]
-    content: str = Field(..., min_length=1, max_length=2000)
+    content: str = Field(..., min_length=1, max_length=12000)
+
+    @model_validator(mode="after")
+    def validate_user_message_length(self):
+        if self.role == "user" and len(self.content) > 2000:
+            raise ValueError("User messages must be 2000 characters or fewer.")
+        return self
 
 class ChatRequest(BaseModel):
     messages: List[ChatMessage] = Field(..., min_length=1, max_length=20)

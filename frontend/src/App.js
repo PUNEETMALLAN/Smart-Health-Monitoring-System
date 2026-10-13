@@ -744,6 +744,7 @@ function App() {
                 type="text"
                 aria-label="Message the health chatbot"
                 placeholder="Ask a question about your health..."
+                maxLength={2000}
                 value={chatDraft}
                 onChange={(event) => setChatDraft(event.target.value)}
                 disabled={chatLoading}
