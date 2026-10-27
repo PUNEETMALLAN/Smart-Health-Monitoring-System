@@ -539,7 +539,8 @@ function App() {
                 data-label={item.label}
                 onClick={() => setView(item.key)}
               >
-                <span><DockIcon name={item.icon} /></span>
+                <span className="dock-item-icon"><DockIcon name={item.icon} /></span>
+                <span className="dock-item-label">{item.label}</span>
               </button>
             ))}
           </div>
