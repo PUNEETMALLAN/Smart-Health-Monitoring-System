@@ -6,9 +6,9 @@ import { healthService } from './services/healthService';
 
 const navItems = [
   { key: 'dashboard', icon: 'dashboard', label: 'Dashboard' },
-  { key: 'history', icon: 'history', label: 'Health History' },
-  { key: 'prediction', icon: 'prediction', label: 'AI Prediction' },
-  { key: 'image-screening', icon: 'screening', label: 'Image Screening' },
+  { key: 'history', icon: 'history', label: 'History' },
+  { key: 'prediction', icon: 'prediction', label: 'AI' },
+  { key: 'image-screening', icon: 'screening', label: 'Screening' },
   { key: 'assistant', icon: 'assistant', label: 'Chatbot' },
   { key: 'reports', icon: 'reports', label: 'Reports' },
   { key: 'profile', icon: 'profile', label: 'Profile' },
