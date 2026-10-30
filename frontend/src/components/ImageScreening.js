@@ -164,16 +164,6 @@ const ImageScreening = ({ onScreeningComplete }) => {
         </div>
       )}
 
-      <div className="image-screening-notice" role="note">
-        <strong>Research prototype — not clinically validated and not a diagnosis.</strong>
-        <p>
-          Skin results use the skin disease dataset; bone X-ray results use FracAtlas, a
-          musculoskeletal radiograph dataset (not dental X-rays). Neither classifier has been
-          validated for clinical use. Results do not establish that you have or do not have a
-          condition. Do not use them to delay medical care or make treatment decisions.
-        </p>
-      </div>
-
       <div className="image-screening-guidance">
         <h3>What to do next</h3>
         <ul>
