@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, model_validator
 import base64
@@ -17,7 +17,7 @@ import re
 import secrets
 import smtplib
 import ssl
-from typing import Any, List, Literal, Optional
+from typing import Any, List, Literal, Optional, Dict
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -113,6 +113,24 @@ class HealthData(BaseModel):
     prevalent_hyp: int = Field(..., ge=0, le=1)
     diabetes: int = Field(..., ge=0, le=1)
     tot_chol: int
+
+
+class WearableData(BaseModel):
+    user_id: str
+    timestamp: str
+    heart_rate: Optional[int] = None
+    heart_rate_variability: Optional[float] = None
+    steps: Optional[int] = None
+    calories_burned: Optional[float] = None
+    sleep_duration: Optional[float] = None  # in hours
+    sleep_quality: Optional[float] = None  # 0-1 scale
+    oxygen_saturation: Optional[int] = None  # SpO2 percentage
+    systolic_bp: Optional[int] = None
+    diastolic_bp: Optional[int] = None
+    body_temperature: Optional[float] = None  # in Celsius
+    stress_level: Optional[float] = None  # 0-1 scale
+    activity_type: Optional[str] = None  # walking, running, cycling, etc.
+    distance_moved: Optional[float] = None  # in kilometers
 
 class ProfileUpdateRequest(BaseModel):
     user_id: str
@@ -772,6 +790,45 @@ async def log_health_data(user_id: str, data: HealthData):
     log_entry = {"user_id": user_id, "data": data.dict(), "timestamp": datetime.now().isoformat()}
     await save_health_log(log_entry)
     return {"status": "Health data logged successfully"}
+
+
+@app.post("/wearable/log")
+async def log_wearable_data(data: WearableData):
+    # Validate user exists
+    user = await user_collection.find_one({"_id": data.user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Process wearable data for anomalies
+    processed_data = data.dict()
+    
+    # Add basic anomaly detection
+    anomalies = []
+    if data.heart_rate and (data.heart_rate < 40 or data.heart_rate > 180):
+        anomalies.append("Abnormal heart rate detected")
+    if data.oxygen_saturation and data.oxygen_saturation < 90:
+        anomalies.append("Low oxygen saturation detected")
+    if data.body_temperature and (data.body_temperature < 35 or data.body_temperature > 41):
+        anomalies.append("Abnormal body temperature detected")
+    
+    # Add anomaly flags to the data
+    processed_data["anomalies"] = anomalies
+    processed_data["processed_timestamp"] = datetime.now().isoformat()
+    
+    # Save as health log with wearable-specific data
+    log_entry = {
+        "user_id": data.user_id, 
+        "data": processed_data, 
+        "timestamp": data.timestamp,
+        "source": "wearable"
+    }
+    await save_health_log(log_entry)
+    
+    response = {"status": "Wearable data logged successfully"}
+    if anomalies:
+        response["warnings"] = anomalies
+    
+    return response
 
 @app.get("/user/history/{user_id}")
 async def get_history(user_id: str):
