@@ -604,96 +604,17 @@ function App() {
 
   return (
     <div className="app-shell">
-      <aside
-        className="sidebar glass-panel"
-      >
-        <div className="brand-row">
-          <img className="brand-mark" src="/smart-health-mark.png" alt="" />
-          <div className="brand-text">
-            <span className="brand-main">Smart</span>
-            <span className="brand-accent">Health</span>
-          </div>
-        </div>
-
-        <div className="nav-block">
-          <p className="nav-title">Main Menu</p>
-          <div className="nav-items">
-            {navItems.map((item) => (
-              <button
-                key={item.key}
-                className={`nav-item ${view === item.key ? 'active' : ''}`}
-                aria-label={item.label}
-                data-label={item.label}
-                onClick={() => setView(item.key)}
-              >
-                <span className="dock-item-icon"><DockIcon name={item.icon} /></span>
-                <span className="dock-item-label">{item.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-      </aside>
-
       <div className={`content-panel ${view === 'prediction' ? 'prediction-layout' : ''}`}>
-        <header className={`topbar glass-panel ${view === 'dashboard' ? 'dashboard-topbar' : ''}`}>
-          <div className="topbar-heading">
-            {view === 'dashboard' && <p className="dashboard-date">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>}
-            <h2>
-              {view === 'dashboard' ? (
-                <>{getTimeGreeting()}, <span>{user?.name || 'John Doe'}</span></>
-              ) : (
-                <>{pageTitle}</>
-              )}
-            </h2>
-            {view !== 'dashboard' && <p>{pageSubtitle}</p>}
-          </div>
-
-          <div className="topbar-right">
-            {view === 'history' && (
-              <label className="search-box">
-                <span aria-hidden="true">⌕</span>
-                <input
-                  type="search"
-                  aria-label="Search health history"
-                  placeholder="Search history..."
-                  value={historySearch}
-                  onChange={(event) => setHistorySearch(event.target.value)}
-                />
-                {historySearch && <button className="clear-search" type="button" onClick={() => setHistorySearch('')} aria-label="Clear history search">×</button>}
-              </label>
-            )}
-            <button
-              type="button"
-              className="theme-toggle"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            >
-              <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
-            </button>
-            <button
-              type="button"
-              className="top-profile-button"
-              onClick={() => setView('profile')}
-              aria-label="Open your profile"
-              title="Open your profile"
-            >
-              <span className="top-date-box">
-                <span className="top-profile-name">{user?.name || 'John Doe'}</span>
-              </span>
-              <span className="top-avatar" aria-hidden="true">
-                {user?.name?.trim()?.charAt(0).toUpperCase() || 'U'}
-              </span>
-            </button>
-          </div>
-        </header>
-
-        {view === 'dashboard' && <DashboardQuickNav currentView={view} onNavigate={setView} />}
+        <DashboardQuickNav currentView={view} onNavigate={setView} theme={theme} onToggleTheme={toggleTheme} />
 
         <main className={`dashboard-grid page-${view}`}>
           {view === 'dashboard' && (
             <>
+              <section className="dashboard-welcome">
+                <p>{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+                <h1>{getTimeGreeting()}, {user?.name || 'there'}</h1>
+                <span>Your health, in clearer focus.</span>
+              </section>
               <DashboardRiskPanel prediction={latestPrediction?.prediction} />
               <section className="glass-panel hero-block dashboard-vitals-card">
                 <LiveVitalsPanel record={dashboardVitalsRecord} loading={historyLoading} />
@@ -709,6 +630,18 @@ function App() {
               </section>
             </>
           )}
+
+          {view !== 'dashboard' && <section className="page-view-heading">
+            {view === 'history' && (
+              <label className="search-box">
+                <span aria-hidden="true">⌕</span>
+                <input type="search" aria-label="Search health history" placeholder="Search history..." value={historySearch} onChange={(event) => setHistorySearch(event.target.value)} />
+                {historySearch && <button className="clear-search" type="button" onClick={() => setHistorySearch('')} aria-label="Clear history search">×</button>}
+              </label>
+            )}
+            <h1>{pageTitle}</h1>
+            <p>{pageSubtitle}</p>
+          </section>}
 
           {view === 'assistant' && <section className="glass-panel dashboard-card assistant-card">
             <div className="panel-row between">
@@ -1049,23 +982,14 @@ function App() {
   );
 }
 
-function DashboardQuickNav({ currentView, onNavigate }) {
-  const items = [
-    ['dashboard', 'Overview'],
-    ['history', 'History'],
-    ['watch', 'Watch'],
-    ['wellness', 'Wellness'],
-    ['prediction', 'AI Reports'],
-    ['reports', 'Reports'],
-  ];
-
+function DashboardQuickNav({ currentView, onNavigate, theme, onToggleTheme }) {
   return (
-    <nav className="dashboard-inner-nav" aria-label="Health dashboard sections">
+    <nav className="dashboard-inner-nav" aria-label="Health app sections">
       <span className="dashboard-inner-brand"><img src="/smart-health-mark.png" alt="" />Smart Health</span>
       <div className="dashboard-inner-tabs">
-        {items.map(([key, label]) => <button key={key} type="button" className={currentView === key ? 'active' : ''} aria-current={currentView === key ? 'page' : undefined} onClick={() => onNavigate(key)}>{label}</button>)}
+        {navItems.map(({ key, icon, label }) => <button key={key} type="button" className={currentView === key ? 'active' : ''} aria-current={currentView === key ? 'page' : undefined} onClick={() => onNavigate(key)}><DockIcon name={icon} /><span>{key === 'dashboard' ? 'Overview' : label}</span></button>)}
       </div>
-      <button className="dashboard-inner-profile" type="button" onClick={() => onNavigate('profile')}>Profile</button>
+      <button type="button" className="dashboard-theme-toggle" onClick={onToggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>{theme === 'dark' ? '☀' : '☾'}</button>
     </nav>
   );
 }
