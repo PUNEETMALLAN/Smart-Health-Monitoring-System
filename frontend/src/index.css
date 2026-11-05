@@ -4180,3 +4180,135 @@ html[data-theme="light"] .login-page select option {
   color: #343a30;
   background: #f7f3ea;
 }
+
+.history-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.wellness-card {
+  grid-column: 1 / -1;
+  max-width: 900px;
+  width: 100%;
+  margin-inline: auto;
+}
+
+.wellness-heading,
+.wellness-heading > div {
+  display: flex;
+  align-items: flex-start;
+}
+
+.wellness-heading {
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.wellness-heading > div {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wellness-heading p {
+  flex-basis: 100%;
+  margin: 2px 0 0 32px;
+  color: #b7b1a3;
+  font-size: 0.86rem;
+}
+
+.wellness-progress {
+  height: 8px;
+  margin: 20px 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.wellness-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #a9c993;
+  transition: width 180ms ease;
+}
+
+.wellness-goals {
+  display: grid;
+  gap: 10px;
+}
+
+.wellness-goal {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #3b392f;
+  border-radius: 16px;
+  color: #f1f1f2;
+  background: rgba(255, 255, 255, 0.045);
+  cursor: pointer;
+}
+
+.wellness-goal input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: #91ad79;
+  flex: 0 0 auto;
+}
+
+.wellness-goal-copy {
+  display: grid;
+  gap: 5px;
+}
+
+.wellness-goal-copy small,
+.wellness-note {
+  color: #b7b1a3;
+  line-height: 1.5;
+}
+
+.wellness-goal.complete .wellness-goal-copy strong {
+  text-decoration: line-through;
+  opacity: 0.75;
+}
+
+.wellness-note {
+  margin: 16px 0 0;
+  font-size: 0.78rem;
+}
+
+html[data-theme="light"] .wellness-heading p,
+html[data-theme="light"] .wellness-goal-copy small,
+html[data-theme="light"] .wellness-note {
+  color: #77715f;
+}
+
+html[data-theme="light"] .wellness-progress {
+  background: rgba(52, 58, 48, 0.12);
+}
+
+html[data-theme="light"] .wellness-progress span {
+  background: #66815c;
+}
+
+html[data-theme="light"] .wellness-goal {
+  border-color: #e2d8c7;
+  color: #343a30;
+  background: rgba(255, 253, 248, 0.7);
+}
+
+@media (max-width: 600px) {
+  .history-actions {
+    align-items: flex-end;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .wellness-card {
+    padding: 16px;
+  }
+}

@@ -7,6 +7,7 @@ import { healthService } from './services/healthService';
 const navItems = [
   { key: 'dashboard', icon: 'dashboard', label: 'Dashboard' },
   { key: 'history', icon: 'history', label: 'History' },
+  { key: 'wellness', icon: 'wellness', label: 'Wellness' },
   { key: 'prediction', icon: 'prediction', label: 'AI' },
   { key: 'image-screening', icon: 'screening', label: 'Screening' },
   { key: 'assistant', icon: 'assistant', label: 'Chatbot' },
@@ -37,6 +38,12 @@ const DockIcon = ({ name }) => {
         <path d="M4 19.5h16M4.5 18V5" />
         <path d="m6.5 15 4-4 3 2 5-6" />
         <path d="M15.5 7H19v3.5" />
+      </g>
+    ),
+    wellness: (
+      <g {...sharedProps}>
+        <path d="M20 5c-6.5 0-12 2.7-12 8.1A5.9 5.9 0 0 0 14 19c5.3 0 6-8.1 6-14Z" />
+        <path d="M4 20c2.5-4.5 5.6-7.4 10-10" />
       </g>
     ),
     prediction: (
@@ -81,6 +88,7 @@ const DockIcon = ({ name }) => {
 const pageCopy = {
   dashboard: ['', 'Your health overview for today.'],
   history: ['Health History', 'Review your recent health readings.'],
+  wellness: ['Daily Wellness', 'Small, repeatable actions shaped by your latest check-in.'],
   prediction: ['AI Prediction', 'Enter your health data for a risk assessment.'],
   'image-screening': ['Image Screening', 'Review an image and find safe next steps.'],
   assistant: ['Health Chatbot', 'Ask questions about your health and wellness.'],
@@ -107,6 +115,53 @@ const getProfileAvatar = (avatarId, gender) => {
     return avatar;
   }
   return getDefaultProfileAvatar(gender);
+};
+
+const getLocalDateKey = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const getWellnessGoals = (record) => {
+  const data = record?.data || {};
+  const goals = [
+    {
+      id: 'movement',
+      title: data.exercise ? 'Keep your movement routine' : 'Add a short movement break',
+      detail: data.exercise
+        ? 'Make time for the activity that already works for you.'
+        : 'Choose a comfortable 10-minute walk or stretch break today.',
+    },
+    {
+      id: 'checkin',
+      title: 'Notice how you feel',
+      detail: 'Take a minute to note your energy, mood, and any changes you want to discuss at your next visit.',
+    },
+    {
+      id: 'routine',
+      title: 'Protect a steady sleep routine',
+      detail: 'Pick a realistic wind-down time and give yourself room to rest.',
+    },
+  ];
+
+  if (Number(data.smoking) === 1) {
+    goals[1] = {
+      id: 'support',
+      title: 'Choose one smoke-free moment',
+      detail: 'Notice one trigger and consider asking a healthcare professional about support when you are ready.',
+    };
+  } else if (Number(data.prevalent_hyp) === 1 || Number(data.bp_meds) === 1) {
+    goals[1] = {
+      id: 'blood-pressure',
+      title: 'Keep a calm blood-pressure check-in',
+      detail: 'If you already monitor at home, follow your clinician’s measurement instructions and bring the readings to your next visit.',
+    };
+  }
+
+  return goals;
 };
 
 const getTimeGreeting = () => {
@@ -141,6 +196,8 @@ function App() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
   const [historySearch, setHistorySearch] = useState('');
+  const [wellnessDay, setWellnessDay] = useState(getLocalDateKey);
+  const [completedWellnessGoals, setCompletedWellnessGoals] = useState([]);
   const [chatMessages, setChatMessages] = useState([]);
   const [chatDraft, setChatDraft] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
@@ -171,6 +228,56 @@ function App() {
   }, [theme]);
 
   const toggleTheme = () => setTheme((current) => (current === 'dark' ? 'light' : 'dark'));
+
+  useEffect(() => {
+    if (!user?.user_id) {
+      setCompletedWellnessGoals([]);
+      return;
+    }
+    const storageKey = `health_wellness_${user.user_id}_${wellnessDay}`;
+    try {
+      const savedGoals = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      setCompletedWellnessGoals(Array.isArray(savedGoals) ? savedGoals : []);
+    } catch (error) {
+      setCompletedWellnessGoals([]);
+    }
+  }, [user?.user_id, wellnessDay]);
+
+  useEffect(() => {
+    const refreshDay = () => setWellnessDay(getLocalDateKey());
+    const timer = window.setInterval(refreshDay, 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const toggleWellnessGoal = (goalId) => {
+    const nextCompleted = completedWellnessGoals.includes(goalId)
+      ? completedWellnessGoals.filter((id) => id !== goalId)
+      : [...completedWellnessGoals, goalId];
+    setCompletedWellnessGoals(nextCompleted);
+    try {
+      localStorage.setItem(`health_wellness_${user.user_id}_${wellnessDay}`, JSON.stringify(nextCompleted));
+    } catch (error) {
+      // Keep today's check-ins available in this session if browser storage is unavailable.
+    }
+  };
+
+  const exportHealthData = () => {
+    const exportPayload = {
+      exported_at: new Date().toISOString(),
+      profile: user,
+      health_readings: healthHistory,
+      saved_results: savedReports,
+    };
+    const file = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+    const downloadUrl = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = `smart-health-export-${getLocalDateKey()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(downloadUrl);
+  };
 
   useEffect(() => {
     if (hasAccountAction.current) {
@@ -709,7 +816,10 @@ function App() {
                 <span className="panel-icon small">▣</span>
                 <strong>Health History</strong>
               </div>
-              {healthHistory.length > 0 && <span className="tag">{healthHistory.length} entries</span>}
+              <div className="history-actions">
+                {healthHistory.length > 0 && <span className="tag">{healthHistory.length} entries</span>}
+                <button type="button" className="report-analyze-again" onClick={exportHealthData}>Export my data</button>
+              </div>
             </div>
 
             {healthHistory.length > 0 ? <div className="history-grid">
@@ -723,6 +833,38 @@ function App() {
             </div> : <EmptyState loading={historyLoading} onAction={() => setView('prediction')} action="Add health details">{historyError || 'Your submitted health readings will appear here.'}</EmptyState>}
             {healthHistory.length > 0 && filteredHealthHistory.length === 0 && <EmptyState>No health history matches “{historySearch}”.</EmptyState>}
           </section>}
+
+          {view === 'wellness' && (() => {
+            const goals = getWellnessGoals(latestRecord);
+            const completedCount = goals.filter((goal) => completedWellnessGoals.includes(goal.id)).length;
+            const progress = Math.round((completedCount / goals.length) * 100);
+            return <section className="glass-panel dashboard-card wellness-card">
+              <div className="wellness-heading">
+                <div>
+                  <span className="panel-icon small">✦</span>
+                  <strong>Today’s small steps</strong>
+                  <p>{new Date(`${wellnessDay}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+                </div>
+                <span className="tag">{completedCount} of {goals.length} done</span>
+              </div>
+              <div className="wellness-progress" role="progressbar" aria-label="Daily wellness goals completed" aria-valuenow={progress} aria-valuemin="0" aria-valuemax="100">
+                <span style={{ width: `${progress}%` }} />
+              </div>
+              <div className="wellness-goals">
+                {goals.map((goal) => {
+                  const isComplete = completedWellnessGoals.includes(goal.id);
+                  return <label className={`wellness-goal ${isComplete ? 'complete' : ''}`} key={goal.id}>
+                    <input type="checkbox" checked={isComplete} onChange={() => toggleWellnessGoal(goal.id)} />
+                    <span className="wellness-goal-copy">
+                      <strong>{goal.title}</strong>
+                      <small>{goal.detail}</small>
+                    </span>
+                  </label>;
+                })}
+              </div>
+              <p className="wellness-note">Suggestions are general wellness prompts based on your latest entry, not medical advice. Your check-ins stay in this browser.</p>
+            </section>;
+          })()}
 
           {view === 'reports' && <section className="glass-panel dashboard-card card-span-2 reports-page-card">
             <div className="panel-row between">
