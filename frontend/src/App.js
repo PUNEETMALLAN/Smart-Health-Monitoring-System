@@ -10,7 +10,7 @@ const navItems = [
   { key: 'history', icon: 'history', label: 'History' },
   { key: 'watch', icon: 'watch', label: 'Watch' },
   { key: 'wellness', icon: 'wellness', label: 'Wellness' },
-  { key: 'prediction', icon: 'prediction', label: 'AI' },
+  { key: 'prediction', icon: 'prediction', label: 'AI Reports' },
   { key: 'image-screening', icon: 'screening', label: 'Screening' },
   { key: 'assistant', icon: 'assistant', label: 'Chatbot' },
   { key: 'reports', icon: 'reports', label: 'Reports' },
@@ -99,7 +99,7 @@ const pageCopy = {
   history: ['Health History', 'Review your recent health readings.'],
   wellness: ['Daily Wellness', 'Small, repeatable actions shaped by your latest check-in.'],
   watch: ['Smartwatch', 'Connect a compatible Bluetooth heart-rate device.'],
-  prediction: ['AI Prediction', 'Enter your health data for a risk assessment.'],
+  prediction: ['AI Report Analysis', 'Upload a health report to extract measurements and suggested next steps.'],
   'image-screening': ['Image Screening', 'Review an image and find safe next steps.'],
   assistant: ['Health Chatbot', 'Ask questions about your health and wellness.'],
   reports: ['Health Reports', 'Your health summaries and assessments.'],
@@ -473,18 +473,6 @@ function App() {
     }
   };
 
-  const handlePredictionComplete = ({ data, prediction, timestamp }) => {
-    const record = { data, timestamp };
-    setHealthHistory((current) => [...current, record].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp)));
-    setLatestPrediction({ data, prediction, timestamp });
-    saveAnalysisResult('health-risk', { data, prediction }, timestamp);
-    addAnalysisActivity({
-      type: 'Health risk analysis',
-      timestamp,
-      summary: `${prediction.risk_level} · Estimated score ${prediction.estimated_risk_percent}%`,
-    });
-  };
-
   const handleReportAnalysisComplete = (analysis) => {
     saveAnalysisResult('health-report', analysis, analysis.analyzed_at);
     addAnalysisActivity({
@@ -696,8 +684,8 @@ function App() {
                 <p>{latestPrediction.prediction.explanation}</p>
               </div>
             ) : (
-              <EmptyState onAction={() => setView('prediction')} action="Analyze your health">
-                No risk result yet.
+              <EmptyState>
+                Risk results from previous health assessments will appear here.
               </EmptyState>
             )}
           </section>
@@ -721,8 +709,8 @@ function App() {
                 ))}
               </div>
             ) : (
-              <EmptyState onAction={() => setView('prediction')} action="Analyze health or a report">
-                Completed health analyses, report analyses, and image scans will appear here.
+              <EmptyState onAction={() => setView('prediction')} action="Analyze a health report">
+                AI report analyses and image screening results will appear here.
               </EmptyState>
             )}
           </section>
@@ -736,8 +724,8 @@ function App() {
               {healthHistory.length > 0 && <span className="tag">Recent entries</span>}
             </div>
             {healthHistory.length > 0 ? <HealthTrendChart history={healthHistory} /> : (
-              <EmptyState onAction={() => setView('prediction')} action="Add your first reading">
-                A trend chart will appear after you submit health details.
+              <EmptyState onAction={() => setView('watch')} action="Connect a watch">
+                A trend chart will appear after you add wearable readings or health history.
               </EmptyState>
             )}
           </section>
@@ -757,7 +745,7 @@ function App() {
                 <strong>{latestPrediction.prediction.risk_level}</strong>
               </div>
               <div className="risk-icon">⚕</div>
-            </div> : <EmptyState onAction={() => setView('prediction')} action="Enter health details">No prediction yet.</EmptyState>}
+            </div> : <EmptyState>Risk assessments from previous health entries will appear here.</EmptyState>}
 
             {latestPrediction && <div className="risk-metrics">
               {[
@@ -1121,7 +1109,7 @@ function App() {
             </button>
           </section>}
 
-          {view === 'prediction' && <div className="prediction-page-content"><HealthForm user={user} onPredictionComplete={handlePredictionComplete} onAnalysisComplete={handleReportAnalysisComplete} /></div>}
+          {view === 'prediction' && <div className="prediction-page-content"><HealthForm user={user} onAnalysisComplete={handleReportAnalysisComplete} /></div>}
         </main>
       </div>
     </div>
