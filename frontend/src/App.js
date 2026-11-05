@@ -504,6 +504,15 @@ function App() {
 
   const healthAssessmentHistory = healthHistory.filter(isHealthAssessmentRecord);
   const latestRecord = [...healthAssessmentHistory].reverse()[0];
+  const latestHeartRateEntry = [...healthHistory].reverse().find((entry) => (
+    entry.data?.heart_rate !== undefined && entry.data?.heart_rate !== null
+  ));
+  const dashboardVitalsRecord = latestRecord || latestHeartRateEntry ? {
+    data: {
+      ...(latestRecord?.data || {}),
+      ...(latestHeartRateEntry ? { heart_rate: latestHeartRateEntry.data.heart_rate } : {}),
+    },
+  } : null;
   const beginProfileEdit = () => {
     setProfileUsername(user?.username || (user?.user_id === 'admin_123' ? 'admin' : user?.user_id === 'user_456' ? 'user' : ''));
     setProfilePassword('');
@@ -680,12 +689,14 @@ function App() {
           </div>
         </header>
 
+        {view === 'dashboard' && <DashboardQuickNav currentView={view} onNavigate={setView} />}
+
         <main className={`dashboard-grid page-${view}`}>
           {view === 'dashboard' && (
             <>
               <DashboardRiskPanel prediction={latestPrediction?.prediction} />
               <section className="glass-panel hero-block dashboard-vitals-card">
-                <LiveVitalsPanel record={latestRecord} loading={historyLoading} />
+                <LiveVitalsPanel record={dashboardVitalsRecord} loading={historyLoading} />
                 {historyError && <p className="inline-error">{historyError}</p>}
               </section>
               <DashboardTrendPanel history={healthHistory} />
@@ -1038,6 +1049,27 @@ function App() {
   );
 }
 
+function DashboardQuickNav({ currentView, onNavigate }) {
+  const items = [
+    ['dashboard', 'Overview'],
+    ['history', 'History'],
+    ['watch', 'Watch'],
+    ['wellness', 'Wellness'],
+    ['prediction', 'AI Reports'],
+    ['reports', 'Reports'],
+  ];
+
+  return (
+    <nav className="dashboard-inner-nav" aria-label="Health dashboard sections">
+      <span className="dashboard-inner-brand"><img src="/smart-health-mark.png" alt="" />Smart Health</span>
+      <div className="dashboard-inner-tabs">
+        {items.map(([key, label]) => <button key={key} type="button" className={currentView === key ? 'active' : ''} aria-current={currentView === key ? 'page' : undefined} onClick={() => onNavigate(key)}>{label}</button>)}
+      </div>
+      <button className="dashboard-inner-profile" type="button" onClick={() => onNavigate('profile')}>Profile</button>
+    </nav>
+  );
+}
+
 function DashboardRiskPanel({ prediction }) {
   const rawPercent = Number(prediction?.estimated_risk_percent);
   const hasPercent = prediction?.estimated_risk_percent !== undefined && Number.isFinite(rawPercent);
@@ -1154,48 +1186,50 @@ function EmptyState({ children, action, onAction, loading = false }) {
 
 function LiveVitalsPanel({ record, loading }) {
   const data = record?.data;
+  const has = (key) => data?.[key] !== undefined && data?.[key] !== null;
+  const hasBloodPressure = has('systolic_bp') && has('diastolic_bp');
   const values = [
     {
       label: 'Blood pressure',
-      value: data ? `${data.systolic_bp}/${data.diastolic_bp}` : '—',
-      unit: data ? 'mmHg' : '',
-      badge: data ? (data.systolic_bp >= 130 || data.diastolic_bp >= 80 ? 'Stage 1 high' : 'In range') : 'No reading',
-      tone: data ? (data.systolic_bp >= 130 || data.diastolic_bp >= 80 ? 'amber' : 'green') : 'muted',
+      value: hasBloodPressure ? `${data.systolic_bp}/${data.diastolic_bp}` : '—',
+      unit: hasBloodPressure ? 'mmHg' : '',
+      badge: hasBloodPressure ? (data.systolic_bp >= 130 || data.diastolic_bp >= 80 ? 'Stage 1 high' : 'In range') : 'No reading',
+      tone: hasBloodPressure ? (data.systolic_bp >= 130 || data.diastolic_bp >= 80 ? 'amber' : 'green') : 'muted',
     },
     {
       label: 'Blood sugar',
-      value: data ? data.blood_sugar : '—',
-      unit: data ? 'mg/dL' : '',
-      badge: data ? (data.blood_sugar >= 100 ? 'Above 100 mg/dL' : 'Below 100 mg/dL') : 'No reading',
-      tone: data ? (data.blood_sugar >= 100 ? 'amber' : 'green') : 'muted',
+      value: has('blood_sugar') ? data.blood_sugar : '—',
+      unit: has('blood_sugar') ? 'mg/dL' : '',
+      badge: has('blood_sugar') ? (data.blood_sugar >= 100 ? 'Above 100 mg/dL' : 'Below 100 mg/dL') : 'No reading',
+      tone: has('blood_sugar') ? (data.blood_sugar >= 100 ? 'amber' : 'green') : 'muted',
     },
     {
       label: 'BMI',
-      value: data ? data.bmi : '—',
+      value: has('bmi') ? data.bmi : '—',
       unit: '',
-      badge: data ? (data.bmi >= 25 ? 'Overweight' : 'In range') : 'No reading',
-      tone: data ? (data.bmi >= 25 ? 'amber' : 'green') : 'muted',
+      badge: has('bmi') ? (data.bmi >= 25 ? 'Overweight' : 'In range') : 'No reading',
+      tone: has('bmi') ? (data.bmi >= 25 ? 'amber' : 'green') : 'muted',
     },
     {
       label: 'Heart rate',
-      value: data ? data.heart_rate : '—',
-      unit: data ? 'bpm' : '',
-      badge: data ? (data.heart_rate >= 60 && data.heart_rate <= 100 ? 'Normal' : 'Review reading') : 'No reading',
-      tone: data ? (data.heart_rate >= 60 && data.heart_rate <= 100 ? 'green' : 'amber') : 'muted',
+      value: has('heart_rate') ? data.heart_rate : '—',
+      unit: has('heart_rate') ? 'bpm' : '',
+      badge: has('heart_rate') ? (data.heart_rate >= 60 && data.heart_rate <= 100 ? 'Normal' : 'Review reading') : 'No reading',
+      tone: has('heart_rate') ? (data.heart_rate >= 60 && data.heart_rate <= 100 ? 'green' : 'amber') : 'muted',
     },
     {
       label: 'Smoking',
-      value: data ? (data.smoking ? 'Yes' : 'No') : '—',
+      value: has('smoking') ? (data.smoking ? 'Yes' : 'No') : '—',
       unit: '',
-      badge: data ? (data.smoking ? 'Recorded' : 'Good') : 'No reading',
-      tone: data ? (data.smoking ? 'amber' : 'green') : 'muted',
+      badge: has('smoking') ? (data.smoking ? 'Recorded' : 'Good') : 'No reading',
+      tone: has('smoking') ? (data.smoking ? 'amber' : 'green') : 'muted',
     },
     {
       label: 'Exercise',
-      value: data ? (data.exercise ? 'Yes' : 'No') : '—',
+      value: has('exercise') ? (data.exercise ? 'Yes' : 'No') : '—',
       unit: '',
-      badge: data ? (data.exercise ? 'Active' : 'Not active') : 'No reading',
-      tone: data ? (data.exercise ? 'green' : 'muted') : 'muted',
+      badge: has('exercise') ? (data.exercise ? 'Active' : 'Not active') : 'No reading',
+      tone: has('exercise') ? (data.exercise ? 'green' : 'muted') : 'muted',
     },
   ];
 
