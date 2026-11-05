@@ -6579,3 +6579,55 @@ body {
   .app-shell .dashboard-inner-nav { border-radius: 22px 22px 0 0; }
   .app-shell .page-dashboard { min-height: calc(100vh - 120px); border-radius: 0 0 22px 22px; }
 }
+
+/* Draw a crisp white outline around the full dashboard frame. */
+.app-shell .dashboard-inner-nav,
+.app-shell .page-dashboard {
+  border: 2px solid rgba(255,255,255,.96) !important;
+}
+
+/* Full-screen framed dashboard with dark, readable card copy. */
+.app-shell .content-panel { padding: 0; }
+.app-shell .dashboard-inner-nav {
+  min-height: 82px;
+  border-bottom: 0 !important;
+  border-radius: 0;
+}
+.app-shell .page-dashboard {
+  min-height: calc(100vh - 82px);
+  border-top: 0 !important;
+  border-radius: 0;
+}
+.app-shell .page-dashboard .dashboard-risk-copy h3,
+.app-shell .page-dashboard .dashboard-risk-copy p,
+.app-shell .page-dashboard .dashboard-risk-copy small,
+.app-shell .page-dashboard .dashboard-risk-meter-label strong,
+.app-shell .page-dashboard .dashboard-risk-meter-label span,
+.app-shell .page-dashboard .dashboard-section-heading > span,
+.app-shell .page-dashboard .dashboard-section-heading small,
+.app-shell .page-dashboard .dashboard-trend-row > div,
+.app-shell .page-dashboard .dashboard-trend-row > strong,
+.app-shell .page-dashboard .dashboard-trend-row > strong small,
+.app-shell .page-dashboard .dashboard-trend-metrics > p,
+.app-shell .page-dashboard .dashboard-empty-copy,
+.app-shell .page-dashboard .dashboard-vitals-card .live-vital-tile > span,
+.app-shell .page-dashboard .dashboard-vitals-card .live-vital-tile > strong,
+.app-shell .page-dashboard .dashboard-vitals-card .live-vital-tile > strong small,
+.app-shell .page-dashboard .dashboard-vitals-card .live-vitals-heading strong,
+.app-shell .page-dashboard .dashboard-model-inputs > div,
+.app-shell .page-dashboard .dashboard-recent-activity > div,
+.app-shell .page-dashboard .dashboard-report-cta p {
+  color: #171a29 !important;
+}
+.app-shell .page-dashboard .dashboard-trend-donut > div,
+.app-shell .page-dashboard .dashboard-trend-donut strong,
+.app-shell .page-dashboard .dashboard-trend-donut span { color: #fff !important; }
+.app-shell .page-dashboard .dashboard-risk-tag,
+.app-shell .page-dashboard .dashboard-risk-tag.low,
+.app-shell .page-dashboard .dashboard-risk-tag.moderate,
+.app-shell .page-dashboard .dashboard-risk-tag.high { color: #25314d !important; }
+
+@media (max-width: 760px) {
+  .app-shell .dashboard-inner-nav { min-height: 76px; border-radius: 0; }
+  .app-shell .page-dashboard { min-height: calc(100vh - 76px); border-radius: 0; }
+}
