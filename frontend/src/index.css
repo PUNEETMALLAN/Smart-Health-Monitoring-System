@@ -2896,13 +2896,9 @@ body {
   border-radius: 26px;
   background: transparent;
   box-shadow: none;
-  transform: translateX(calc(-50% + var(--dock-offset-x, 0px)));
-  touch-action: none;
-  cursor: grab;
-}
-
-.app-shell > .sidebar:active {
-  cursor: grabbing;
+  transform: translateX(-50%);
+  touch-action: auto;
+  cursor: default;
 }
 
 .sidebar .brand-row,
@@ -3807,13 +3803,9 @@ html[data-theme="light"] .app-shell .live-tag {
   border-radius: 999px;
   background: transparent !important;
   box-shadow: none !important;
-  transform: translateX(calc(-50% + var(--dock-offset-x, 0px)));
-  touch-action: none;
-  cursor: grab;
-}
-
-.app-shell > .sidebar:active {
-  cursor: grabbing;
+  transform: translateX(-50%);
+  touch-action: auto;
+  cursor: default;
 }
 
 .sidebar .nav-block {
@@ -3935,12 +3927,6 @@ html[data-theme="light"] .sidebar .nav-item::after {
 /* Compact, labeled capsule dock inspired by the supplied iOS reference. */
 .app-shell > .sidebar {
   bottom: max(14px, env(safe-area-inset-bottom));
-  touch-action: none;
-  cursor: grab;
-}
-
-.app-shell > .sidebar:active {
-  cursor: grabbing;
 }
 
 .sidebar .nav-block {

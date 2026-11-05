@@ -122,15 +122,6 @@ function App() {
     || new URL(window.location.href).searchParams.has('reset_password')
   );
   const [view, setView] = useState('dashboard');
-  const [dockOffsetX, setDockOffsetX] = useState(() => {
-    try {
-      return Number(localStorage.getItem('health_dock_offset_x')) || 0;
-    } catch (error) {
-      return 0;
-    }
-  });
-  const dockDrag = useRef(null);
-  const suppressDockClick = useRef(false);
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem('health_theme') === 'light' ? 'light' : 'dark';
@@ -180,41 +171,6 @@ function App() {
   }, [theme]);
 
   const toggleTheme = () => setTheme((current) => (current === 'dark' ? 'light' : 'dark'));
-
-  const handleDockPointerDown = (event) => {
-    if (event.button !== 0) return;
-    dockDrag.current = { startX: event.clientX, startOffset: dockOffsetX, currentOffset: dockOffsetX, moved: false };
-    // Capture on the pressed dock item so its normal click still reaches the button.
-    const dockItem = event.target.closest('.nav-item');
-    dockItem?.setPointerCapture(event.pointerId);
-  };
-
-  const handleDockPointerMove = (event) => {
-    if (!dockDrag.current) return;
-    const drag = dockDrag.current;
-    const deltaX = event.clientX - drag.startX;
-    if (Math.abs(deltaX) > 4) drag.moved = true;
-    if (!drag.moved) return;
-
-    const dockWidth = event.currentTarget.getBoundingClientRect().width;
-    const maxOffset = Math.max(0, (window.innerWidth - dockWidth) / 2 - 12);
-    drag.currentOffset = Math.min(maxOffset, Math.max(-maxOffset, drag.startOffset + deltaX));
-    setDockOffsetX(drag.currentOffset);
-  };
-
-  const handleDockPointerUp = () => {
-    if (!dockDrag.current) return;
-    if (dockDrag.current.moved) {
-      suppressDockClick.current = true;
-      try {
-        localStorage.setItem('health_dock_offset_x', String(dockDrag.current.currentOffset));
-      } catch (error) {
-        // Keep the dock position for this session if storage is unavailable.
-      }
-      window.setTimeout(() => { suppressDockClick.current = false; }, 0);
-    }
-    dockDrag.current = null;
-  };
 
   useEffect(() => {
     if (hasAccountAction.current) {
@@ -508,17 +464,6 @@ function App() {
     <div className="app-shell">
       <aside
         className="sidebar glass-panel"
-        style={{ '--dock-offset-x': `${dockOffsetX}px` }}
-        onPointerDown={handleDockPointerDown}
-        onPointerMove={handleDockPointerMove}
-        onPointerUp={handleDockPointerUp}
-        onPointerCancel={handleDockPointerUp}
-        onClickCapture={(event) => {
-          if (suppressDockClick.current) {
-            event.preventDefault();
-            event.stopPropagation();
-          }
-        }}
       >
         <div className="brand-row">
           <img className="brand-mark" src="/smart-health-mark.png" alt="" />
