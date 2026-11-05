@@ -2,11 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import Login from './pages/Login';
 import HealthForm from './components/HealthForm';
 import ImageScreening from './components/ImageScreening';
+import WatchConnectivity from './components/WatchConnectivity';
 import { healthService } from './services/healthService';
 
 const navItems = [
   { key: 'dashboard', icon: 'dashboard', label: 'Dashboard' },
   { key: 'history', icon: 'history', label: 'History' },
+  { key: 'watch', icon: 'watch', label: 'Watch' },
   { key: 'wellness', icon: 'wellness', label: 'Wellness' },
   { key: 'prediction', icon: 'prediction', label: 'AI' },
   { key: 'image-screening', icon: 'screening', label: 'Screening' },
@@ -44,6 +46,13 @@ const DockIcon = ({ name }) => {
       <g {...sharedProps}>
         <path d="M20 5c-6.5 0-12 2.7-12 8.1A5.9 5.9 0 0 0 14 19c5.3 0 6-8.1 6-14Z" />
         <path d="M4 20c2.5-4.5 5.6-7.4 10-10" />
+      </g>
+    ),
+    watch: (
+      <g {...sharedProps}>
+        <path d="M8 4.5h8M8 19.5h8" />
+        <rect x="6" y="6" width="12" height="12" rx="4" />
+        <path d="M9 12h1.5l1-2 1.5 4 1-2H15" />
       </g>
     ),
     prediction: (
@@ -89,6 +98,7 @@ const pageCopy = {
   dashboard: ['', 'Your health overview for today.'],
   history: ['Health History', 'Review your recent health readings.'],
   wellness: ['Daily Wellness', 'Small, repeatable actions shaped by your latest check-in.'],
+  watch: ['Smartwatch', 'Connect a compatible Bluetooth heart-rate device.'],
   prediction: ['AI Prediction', 'Enter your health data for a risk assessment.'],
   'image-screening': ['Image Screening', 'Review an image and find safe next steps.'],
   assistant: ['Health Chatbot', 'Ask questions about your health and wellness.'],
@@ -162,6 +172,15 @@ const getWellnessGoals = (record) => {
   }
 
   return goals;
+};
+
+const isHealthAssessmentRecord = (record) => {
+  const data = record?.data;
+  return Boolean(data && [
+    'age', 'gender', 'systolic_bp', 'diastolic_bp', 'blood_sugar', 'bmi', 'heart_rate',
+    'smoking', 'exercise', 'cigs_per_day', 'bp_meds', 'prevalent_stroke', 'prevalent_hyp',
+    'diabetes', 'tot_chol',
+  ].every((key) => data[key] !== undefined && data[key] !== null));
 };
 
 const getTimeGreeting = () => {
@@ -309,7 +328,7 @@ function App() {
         if (cancelled) return;
         setHealthHistory(sortedRecords);
 
-        const latestRecord = sortedRecords[sortedRecords.length - 1];
+        const latestRecord = [...sortedRecords].reverse().find(isHealthAssessmentRecord);
         if (latestRecord?.data) {
           const prediction = await healthService.predictRisk(latestRecord.data);
           if (!cancelled) {
@@ -490,7 +509,8 @@ function App() {
     });
   };
 
-  const latestRecord = healthHistory[healthHistory.length - 1];
+  const healthAssessmentHistory = healthHistory.filter(isHealthAssessmentRecord);
+  const latestRecord = [...healthAssessmentHistory].reverse()[0];
   const beginProfileEdit = () => {
     setProfileUsername(user?.username || (user?.user_id === 'admin_123' ? 'admin' : user?.user_id === 'user_456' ? 'user' : ''));
     setProfilePassword('');
@@ -557,7 +577,8 @@ function App() {
   const filteredHealthHistory = [...healthHistory]
     .reverse()
     .filter((entry) => {
-      const searchText = `${new Date(entry.timestamp).toLocaleString()} ${entry.data.systolic_bp}/${entry.data.diastolic_bp} ${entry.data.heart_rate} ${entry.data.blood_sugar} ${entry.data.bmi}`.toLowerCase();
+      const readingText = Object.values(entry.data || {}).filter((value) => value !== null && value !== undefined).join(' ');
+      const searchText = `${new Date(entry.timestamp).toLocaleString()} ${readingText}`.toLowerCase();
       return searchText.includes(historySearch.trim().toLowerCase());
     });
 
@@ -810,6 +831,18 @@ function App() {
 
           {view === 'image-screening' && <ImageScreening onScreeningComplete={handleImageScreeningComplete} />}
 
+          {view === 'watch' && <WatchConnectivity
+            userId={user?.user_id}
+            onReadingSaved={(reading) => setHealthHistory((current) => [
+              ...current,
+              {
+                timestamp: reading.timestamp,
+                source: 'wearable',
+                data: { heart_rate: reading.heart_rate, activity_type: reading.activity_type },
+              },
+            ].sort((first, second) => new Date(first.timestamp) - new Date(second.timestamp)))}
+          />}
+
           {view === 'history' && <section className="glass-panel dashboard-card history-card">
             <div className="panel-row between">
               <div>
@@ -826,8 +859,13 @@ function App() {
               {filteredHealthHistory.map((entry, idx) => (
                 <div key={`${entry.timestamp}-${idx}`} className="history-item">
                   <span>{new Date(entry.timestamp).toLocaleString()}</span>
-                  <strong>{entry.data.systolic_bp}/{entry.data.diastolic_bp} mmHg</strong>
-                  <small>Heart rate {entry.data.heart_rate} bpm · Sugar {entry.data.blood_sugar} mg/dL · BMI {entry.data.bmi}</small>
+                  {entry.source === 'wearable' ? <>
+                    <strong>Smartwatch heart rate: {entry.data.heart_rate ?? '—'} bpm</strong>
+                    <small>Bluetooth reading · {entry.data.activity_type || 'wearable'}</small>
+                  </> : <>
+                    <strong>{entry.data.systolic_bp}/{entry.data.diastolic_bp} mmHg</strong>
+                    <small>Heart rate {entry.data.heart_rate} bpm · Sugar {entry.data.blood_sugar} mg/dL · BMI {entry.data.bmi}</small>
+                  </>}
                 </div>
               ))}
             </div> : <EmptyState loading={historyLoading} onAction={() => setView('prediction')} action="Add health details">{historyError || 'Your submitted health readings will appear here.'}</EmptyState>}
@@ -1101,16 +1139,19 @@ function EmptyState({ children, action, onAction, loading = false }) {
 }
 
 function HealthTrendChart({ history }) {
-  const visibleRecords = history.slice(-7);
+  const visibleRecords = history.slice(-12);
   const makePath = (key) => {
-    const values = visibleRecords.map((record) => record.data[key]);
-    const min = Math.min(...values);
-    const max = Math.max(...values);
+    const points = visibleRecords
+      .map((record, index) => ({ value: Number(record.data?.[key]), index }))
+      .filter((point) => Number.isFinite(point.value));
+    if (!points.length) return '';
+    const min = Math.min(...points.map((point) => point.value));
+    const max = Math.max(...points.map((point) => point.value));
     const spread = max - min || 1;
-    return values.map((value, index) => {
-      const x = values.length === 1 ? 310 : (index / (values.length - 1)) * 620;
-      const y = 150 - ((value - min) / spread) * 120;
-      return `${index === 0 ? 'M' : 'L'}${x},${y}`;
+    return points.map((point, pointIndex) => {
+      const x = points.length === 1 ? 310 : (point.index / (visibleRecords.length - 1)) * 620;
+      const y = 150 - ((point.value - min) / spread) * 120;
+      return `${pointIndex === 0 ? 'M' : 'L'}${x},${y}`;
     }).join(' ');
   };
 

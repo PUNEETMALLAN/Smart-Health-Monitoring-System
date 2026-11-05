@@ -71,6 +71,10 @@ export const healthService = {
     const response = await axios.get(`${API_BASE_URL}/user/history/${encodeURIComponent(userId)}`);
     return response.data;
   },
+  async logWearableData(data) {
+    const response = await axios.post(`${API_BASE_URL}/wearable/log`, data);
+    return response.data;
+  },
   async updateProfile(profile) {
     const response = await axios.post(`${API_BASE_URL}/user/profile`, profile);
     return response.data;
