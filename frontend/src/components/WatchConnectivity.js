@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { healthService } from '../services/healthService';
 
 const HEART_RATE_SERVICE = 'heart_rate';
 const HEART_RATE_MEASUREMENT = 'heart_rate_measurement';
+const AUTO_SAVE_INTERVAL_MS = 60 * 1000;
 
 const getConnectionError = (error) => {
   if (error?.name === 'NotFoundError') return 'No device was selected. Keep your watch awake and try again.';
@@ -15,6 +16,7 @@ function WatchConnectivity({ userId, onReadingSaved }) {
   const deviceRef = useRef(null);
   const characteristicRef = useRef(null);
   const notificationHandlerRef = useRef(null);
+  const lastSavedAtRef = useRef(0);
   const [deviceName, setDeviceName] = useState('');
   const [connected, setConnected] = useState(false);
   const [heartRate, setHeartRate] = useState(null);
@@ -50,6 +52,7 @@ function WatchConnectivity({ userId, onReadingSaved }) {
       const device = await navigator.bluetooth.requestDevice({
         filters: [{ services: [HEART_RATE_SERVICE] }],
       });
+      lastSavedAtRef.current = 0;
       deviceRef.current = device;
       device.addEventListener('gattserverdisconnected', clearConnection);
 
@@ -95,29 +98,37 @@ function WatchConnectivity({ userId, onReadingSaved }) {
     setNotice('Watch disconnected.');
   };
 
-  const saveReading = async () => {
-    if (heartRate === null || !userId || saving) return;
+  const saveReading = useCallback(async (bpm) => {
+    if (bpm === null || !userId || saving) return;
     setSaving(true);
     setError('');
     setNotice('');
     const reading = {
       user_id: userId,
       timestamp: new Date().toISOString(),
-      heart_rate: heartRate,
+      heart_rate: bpm,
       activity_type: 'smartwatch',
     };
     try {
       const response = await healthService.logWearableData(reading);
+      lastSavedAtRef.current = Date.now();
       onReadingSaved?.({ ...reading, ...response });
       setNotice(response.warnings?.length
-        ? `Reading saved. Please discuss this measurement with a healthcare professional if you have concerns.`
-        : 'Reading saved to your health history.');
+        ? 'Reading synced. Please discuss this measurement with a healthcare professional if you have concerns.'
+        : 'Live reading synced to your health history.');
     } catch (saveError) {
       setError(saveError.response?.data?.detail || 'Could not save this reading. Check your connection and try again.');
     } finally {
       setSaving(false);
     }
-  };
+  }, [onReadingSaved, saving, userId]);
+
+  useEffect(() => {
+    if (!connected || heartRate === null) return undefined;
+    const waitMs = Math.max(0, AUTO_SAVE_INTERVAL_MS - (Date.now() - lastSavedAtRef.current));
+    const timer = window.setTimeout(() => saveReading(heartRate), waitMs);
+    return () => window.clearTimeout(timer);
+  }, [connected, heartRate, saveReading]);
 
   return (
     <section className="glass-panel dashboard-card watch-card">
@@ -138,15 +149,13 @@ function WatchConnectivity({ userId, onReadingSaved }) {
       <div className="watch-reading-panel" aria-live="polite">
         <span>{connected ? deviceName : 'Live heart rate'}</span>
         <strong>{heartRate === null ? '—' : heartRate}<small>{heartRate === null ? '' : ' bpm'}</small></strong>
-        <p>{connected ? (heartRate === null ? 'Waiting for the next sensor update…' : 'Live sensor measurement') : 'Connect a compatible device to begin.'}</p>
+      <p>{connected ? (heartRate === null ? 'Waiting for the next sensor update…' : 'Live sensor measurement · auto-sync every minute') : 'Connect a compatible device to begin.'}</p>
       </div>
 
       <div className="watch-actions">
         {connected ? (
           <>
-            <button type="button" className="watch-primary-button" onClick={saveReading} disabled={heartRate === null || saving}>
-              {saving ? 'Saving…' : 'Save reading'}
-            </button>
+            <span className="watch-sync-indicator" role="status">{saving ? 'Syncing reading…' : 'Automatic sync is on'}</span>
             <button type="button" className="watch-secondary-button" onClick={disconnectWatch}>Disconnect</button>
           </>
         ) : (
@@ -159,7 +168,7 @@ function WatchConnectivity({ userId, onReadingSaved }) {
       {error && <p className="watch-message error" role="alert">{error}</p>}
       {notice && <p className="watch-message" role="status">{notice}</p>}
       <p className="watch-footnote">
-        Bluetooth support depends on your browser, operating system, and device. This web connection reads live heart rate only; Apple Health and Google Health Connect require a native mobile integration.
+        Bluetooth support depends on your browser, operating system, and device. Live heart-rate readings sync automatically once per minute while connected. Apple Health and Google Health Connect require a native mobile integration.
       </p>
     </section>
   );

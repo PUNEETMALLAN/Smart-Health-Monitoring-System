@@ -4395,6 +4395,14 @@ html[data-theme="light"] .wellness-goal {
   margin-top: 16px;
 }
 
+.watch-sync-indicator {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  color: #b9d8a4;
+  font-size: 0.86rem;
+}
+
 .watch-primary-button,
 .watch-secondary-button {
   min-height: 42px;
@@ -4450,6 +4458,10 @@ html[data-theme="light"] .watch-reading-panel > strong {
 html[data-theme="light"] .watch-primary-button {
   color: #fffdf8;
   background: #66815c;
+}
+
+html[data-theme="light"] .watch-sync-indicator {
+  color: #52744d;
 }
 
 html[data-theme="light"] .watch-secondary-button {
