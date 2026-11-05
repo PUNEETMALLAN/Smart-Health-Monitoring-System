@@ -627,16 +627,17 @@ function App() {
       </aside>
 
       <div className={`content-panel ${view === 'prediction' ? 'prediction-layout' : ''}`}>
-        <header className="topbar glass-panel">
-          <div>
+        <header className={`topbar glass-panel ${view === 'dashboard' ? 'dashboard-topbar' : ''}`}>
+          <div className="topbar-heading">
+            {view === 'dashboard' && <p className="dashboard-date">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>}
             <h2>
               {view === 'dashboard' ? (
-                <>{getTimeGreeting()}, <span>{user?.name || 'John Doe'}</span> 👋</>
+                <>{getTimeGreeting()}, <span>{user?.name || 'John Doe'}</span></>
               ) : (
                 <>{pageTitle}</>
               )}
             </h2>
-            <p>{pageSubtitle}</p>
+            {view !== 'dashboard' && <p>{pageSubtitle}</p>}
           </div>
 
           <div className="topbar-right">
@@ -673,7 +674,7 @@ function App() {
                 <span className="top-profile-name">{user?.name || 'John Doe'}</span>
               </span>
               <span className="top-avatar" aria-hidden="true">
-                {getProfileAvatar(user?.avatar_id, user?.gender).emoji}
+                {user?.name?.trim()?.charAt(0).toUpperCase() || 'U'}
               </span>
             </button>
           </div>
@@ -682,115 +683,19 @@ function App() {
         <main className={`dashboard-grid page-${view}`}>
           {view === 'dashboard' && (
             <>
-          <section className="glass-panel hero-block">
-            <LiveVitalsPanel record={latestRecord} loading={historyLoading} />
-            {historyError && <p className="inline-error">{historyError}</p>}
-          </section>
-
-          <section className="glass-panel mini-summary card-span-2">
-            <div className="panel-row between">
-              <div>
-                <span className="panel-icon small">◉</span>
-                <strong>Latest Risk Result</strong>
-              </div>
-              {latestPrediction && <span className="pill">{latestPrediction.prediction.risk_level}</span>}
-            </div>
-            {latestPrediction ? (
-              <div className="latest-risk-result">
-                <strong>{latestPrediction.prediction.risk_level}</strong>
-                <p>{latestPrediction.prediction.explanation}</p>
-              </div>
-            ) : (
-              <EmptyState>
-                Risk results from previous health assessments will appear here.
-              </EmptyState>
-            )}
-          </section>
-
-          <section className="glass-panel dashboard-card card-span-2 activity-card">
-            <div className="panel-row between">
-              <div>
-                <span className="panel-icon small">◷</span>
-                <strong>Analysis &amp; Scan Activity</strong>
-              </div>
-              {analysisActivities.length > 0 && <span className="tag">{analysisActivities.length} results</span>}
-            </div>
-            {analysisActivities.length ? (
-              <div className="history-grid">
-                {[...analysisActivities].reverse().map((activity) => (
-                  <div key={activity.id} className="history-item">
-                    <span>{new Date(activity.timestamp).toLocaleString()}</span>
-                    <strong>{activity.type}</strong>
-                    <small>{activity.summary}</small>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptyState onAction={() => setView('prediction')} action="Analyze a health report">
-                AI report analyses and image screening results will appear here.
-              </EmptyState>
-            )}
-          </section>
-
-          <section className="glass-panel dashboard-card trend-card">
-            <div className="panel-row between">
-              <div>
-                <span className="panel-icon small">▣</span>
-                <strong>Health Trends</strong>
-              </div>
-              {healthHistory.length > 0 && <span className="tag">Recent entries</span>}
-            </div>
-            {healthHistory.length > 0 ? <HealthTrendChart history={healthHistory} /> : (
-              <EmptyState onAction={() => setView('watch')} action="Connect a watch">
-                A trend chart will appear after you add wearable readings or health history.
-              </EmptyState>
-            )}
-          </section>
-
-          <section className="glass-panel dashboard-card prediction-card">
-            <div className="panel-row between">
-              <div>
-                <span className="panel-icon small">✦</span>
-                <strong>AI Risk Prediction</strong>
-              </div>
-              {latestPrediction && <span className="tag">{latestPrediction.prediction.risk_level}</span>}
-            </div>
-
-            {latestPrediction ? <div className="risk-box">
-              <div className="risk-left">
-                <h4>10-Year CHD Risk</h4>
-                <strong>{latestPrediction.prediction.risk_level}</strong>
-              </div>
-              <div className="risk-icon">⚕</div>
-            </div> : <EmptyState>Risk assessments from previous health entries will appear here.</EmptyState>}
-
-            {latestPrediction && <div className="risk-metrics">
-              {[
-                ['Age', latestPrediction.data.age],
-                ...(latestPrediction.prediction.estimated_risk_percent === undefined ? [] : [
-                  ['Estimated 10-year CHD score', `${latestPrediction.prediction.estimated_risk_percent}%`],
-                ]),
-                ['Blood Pressure', `${latestPrediction.data.systolic_bp}/${latestPrediction.data.diastolic_bp}`],
-                ['Blood Sugar', latestPrediction.data.blood_sugar],
-                ['BMI', latestPrediction.data.bmi],
-                ['Exercise', latestPrediction.data.exercise ? 'Yes' : 'No'],
-                ['Smoking', latestPrediction.data.smoking ? 'Yes' : 'No'],
-                ...(latestPrediction.data.cigs_per_day === undefined ? [] : [
-                  ['Cigarettes per day', latestPrediction.data.cigs_per_day],
-                  ['Total cholesterol', `${latestPrediction.data.tot_chol} mg/dL`],
-                  ['Taking BP medication', latestPrediction.data.bp_meds ? 'Yes' : 'No'],
-                  ['Prior stroke', latestPrediction.data.prevalent_stroke ? 'Yes' : 'No'],
-                  ['Diagnosed hypertension', latestPrediction.data.prevalent_hyp ? 'Yes' : 'No'],
-                  ['Diabetes', latestPrediction.data.diabetes ? 'Yes' : 'No'],
-                ]),
-              ].map(([label, value]) => (
-                <div key={label} className="risk-metric-item">
-                  <span>{label}</span>
-                  <strong>{value}</strong>
-                </div>
-              ))}
-            </div>}
-          </section>
+              <DashboardRiskPanel prediction={latestPrediction?.prediction} />
+              <section className="glass-panel hero-block dashboard-vitals-card">
+                <LiveVitalsPanel record={latestRecord} loading={historyLoading} />
+                {historyError && <p className="inline-error">{historyError}</p>}
+              </section>
+              <DashboardTrendPanel history={healthHistory} />
+              <section className="glass-panel dashboard-card model-inputs-card">
+                <DashboardModelInputs
+                  data={latestPrediction?.data}
+                  activities={analysisActivities}
+                  onAnalyze={() => setView('prediction')}
+                />
+              </section>
             </>
           )}
 
@@ -1133,6 +1038,110 @@ function App() {
   );
 }
 
+function DashboardRiskPanel({ prediction }) {
+  const rawPercent = Number(prediction?.estimated_risk_percent);
+  const hasPercent = prediction?.estimated_risk_percent !== undefined && Number.isFinite(rawPercent);
+  const percent = hasPercent ? Math.max(0, Math.min(100, rawPercent)) : null;
+  const circumference = 2 * Math.PI * 48;
+  const levelClass = prediction?.risk_level === 'High Risk' ? 'high' : prediction?.risk_level === 'Moderate Risk' ? 'moderate' : 'low';
+
+  return (
+    <section className="glass-panel dashboard-risk-card">
+      <div className="dashboard-risk-meter" role="img" aria-label={percent === null ? 'No saved risk score' : `${percent}% estimated ten-year coronary heart disease score`}>
+        <svg viewBox="0 0 112 112" aria-hidden="true">
+          <circle className="risk-meter-track" cx="56" cy="56" r="48" />
+          {percent !== null && <circle
+            className="risk-meter-value"
+            cx="56"
+            cy="56"
+            r="48"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - percent / 100)}
+          />}
+        </svg>
+        <div className="dashboard-risk-meter-label">
+          <strong>{percent === null ? '—' : `${percent}%`}</strong>
+          <span>10-yr CHD</span>
+        </div>
+      </div>
+      <div className="dashboard-risk-copy">
+        <span className={`dashboard-risk-tag ${prediction ? levelClass : ''}`}>
+          {prediction?.risk_level || 'No assessment yet'}
+        </span>
+        <h3>Latest risk result</h3>
+        <p>{prediction?.explanation || 'A saved health assessment will appear here when available.'}</p>
+        <small>Model estimate only. Not a diagnosis or a calibrated personal probability.</small>
+      </div>
+    </section>
+  );
+}
+
+function DashboardTrendPanel({ history }) {
+  const recent = history.slice(-10);
+  const getLatestValue = (key) => [...history].reverse()
+    .find((entry) => entry.data?.[key] !== null && entry.data?.[key] !== undefined && Number.isFinite(Number(entry.data[key])))
+    ?.data[key];
+  const metrics = [
+    { key: 'heart_rate', label: 'Heart rate', unit: 'bpm', color: 'heart' },
+    { key: 'systolic_bp', label: 'Systolic BP', unit: 'mmHg', color: 'pressure' },
+    { key: 'blood_sugar', label: 'Blood sugar', unit: 'mg/dL', color: 'glucose' },
+  ];
+
+  return (
+    <section className="glass-panel dashboard-card dashboard-trends-card">
+      <div className="dashboard-section-heading">
+        <span>Health trends</span>
+        {recent.length > 0 && <small>{recent.length} recent entries</small>}
+      </div>
+      {history.length > 0 ? <>
+        <div className="dashboard-trend-content">
+          <div className="dashboard-trend-donut" aria-hidden="true">
+            <div><strong>Health</strong><span>trends</span></div>
+          </div>
+          <div className="dashboard-trend-metrics">
+            {metrics.map((metric) => {
+              const value = getLatestValue(metric.key);
+              return <div className="dashboard-trend-row" key={metric.key}>
+                <div><span className={`dashboard-trend-swatch ${metric.color}`} /><span>{metric.label}</span></div>
+                <strong>{value === undefined ? '—' : value}<small>{value === undefined ? '' : ` ${metric.unit}`}</small></strong>
+              </div>;
+            })}
+            <p>Latest available values from your saved health and wearable readings.</p>
+          </div>
+        </div>
+      </> : <p className="dashboard-empty-copy">Your saved readings will appear here as a visual trend summary.</p>}
+    </section>
+  );
+}
+
+function DashboardModelInputs({ data, activities, onAnalyze }) {
+  const rows = data ? [
+    ['Age', data.age],
+    ['Systolic BP', data.systolic_bp],
+    ['Blood sugar', data.blood_sugar],
+    ['BMI', data.bmi],
+    ['Exercise', data.exercise ? 'Yes' : 'No'],
+  ] : [];
+
+  return (
+    <>
+      <div className="dashboard-section-heading"><span>Model inputs</span></div>
+      {rows.length > 0 ? <div className="dashboard-model-inputs">
+        {rows.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
+      </div> : <p className="dashboard-empty-copy">Inputs from your latest saved risk assessment will appear here.</p>}
+      {activities.length > 0 && <div className="dashboard-recent-activity">
+        {activities.slice(-2).reverse().map((activity) => <div key={activity.id}>
+          <span>{activity.type}</span><small>{new Date(activity.timestamp).toLocaleDateString()}</small>
+        </div>)}
+      </div>}
+      <div className="dashboard-report-cta">
+        <p>AI report analyses and screening results are saved in your reports.</p>
+        <button type="button" onClick={onAnalyze}>Analyze a health report <span aria-hidden="true">→</span></button>
+      </div>
+    </>
+  );
+}
+
 function EmptyState({ children, action, onAction, loading = false }) {
   return (
     <div className="empty-state">
@@ -1140,46 +1149,6 @@ function EmptyState({ children, action, onAction, loading = false }) {
       {onAction && <button type="button" onClick={onAction}>{action}</button>}
       {loading && <span className="sr-only">Loading</span>}
     </div>
-  );
-}
-
-function HealthTrendChart({ history }) {
-  const visibleRecords = history.slice(-12);
-  const makePath = (key) => {
-    const points = visibleRecords
-      .map((record, index) => ({ value: Number(record.data?.[key]), index }))
-      .filter((point) => Number.isFinite(point.value));
-    if (!points.length) return '';
-    const min = Math.min(...points.map((point) => point.value));
-    const max = Math.max(...points.map((point) => point.value));
-    const spread = max - min || 1;
-    return points.map((point, pointIndex) => {
-      const x = points.length === 1 ? 310 : (point.index / (visibleRecords.length - 1)) * 620;
-      const y = 150 - ((point.value - min) / spread) * 120;
-      return `${pointIndex === 0 ? 'M' : 'L'}${x},${y}`;
-    }).join(' ');
-  };
-
-  return (
-    <>
-      <div className="trend-legend">
-        <span><i className="legend-heart" /> Heart Rate</span>
-        <span><i className="legend-pressure" /> Systolic BP</span>
-        <span><i className="legend-sugar" /> Blood Sugar</span>
-      </div>
-      <div className="line-chart">
-        <div className="chart-y-labels"><span>Higher</span><span /></div>
-        <svg viewBox="0 0 620 180" role="img" aria-label="Submitted health readings trend" preserveAspectRatio="none">
-          {[25, 65, 105, 145].map((y) => <line key={y} x1="0" x2="620" y1={y} y2={y} className="grid-line" />)}
-          <path d={makePath('heart_rate')} className="chart-line heart-line" />
-          <path d={makePath('systolic_bp')} className="chart-line pressure-line" />
-          <path d={makePath('blood_sugar')} className="chart-line oxygen-line" />
-        </svg>
-      </div>
-      <div className="chart-labels">
-        {visibleRecords.map((record, index) => <span key={`${record.timestamp}-${index}`}>{new Date(record.timestamp).toLocaleDateString()}</span>)}
-      </div>
-    </>
   );
 }
 
