@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Login from './pages/Login';
+import HomePage from './pages/HomePage';
 import HealthForm from './components/HealthForm';
 import ImageScreening from './components/ImageScreening';
 import WatchConnectivity from './components/WatchConnectivity';
@@ -196,6 +197,8 @@ function App() {
     || new URL(window.location.href).searchParams.has('reset_password')
   );
   const [view, setView] = useState('dashboard');
+  const [showLogin, setShowLogin] = useState(hasAccountAction.current);
+  const [loginMode, setLoginMode] = useState('login');
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem('health_theme') === 'light' ? 'light' : 'dark';
@@ -445,6 +448,8 @@ function App() {
   const handleLogout = () => {
     setUser(null);
     setIsAuthenticated(false);
+    setShowLogin(false);
+    setLoginMode('login');
     setHealthHistory([]);
     setLatestPrediction(null);
     setHistoryError('');
@@ -571,7 +576,19 @@ function App() {
     });
 
   if (!isAuthenticated) {
-    return <Login onLogin={handleLogin} theme={theme} onToggleTheme={toggleTheme} />;
+    if (!showLogin) {
+      return <HomePage
+        onSignIn={() => { setLoginMode('login'); setShowLogin(true); }}
+        onRegister={() => { setLoginMode('register'); setShowLogin(true); }}
+      />;
+    }
+    return <Login
+      onLogin={handleLogin}
+      onBackHome={() => setShowLogin(false)}
+      initialMode={loginMode}
+      theme={theme}
+      onToggleTheme={toggleTheme}
+    />;
   }
 
   const [pageTitle, pageSubtitle] = pageCopy[view];

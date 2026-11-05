@@ -20,8 +20,8 @@ const clearActionToken = () => {
   window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
 };
 
-const Login = ({ onLogin, theme, onToggleTheme }) => {
-  const [isRegistering, setIsRegistering] = useState(false);
+const Login = ({ onLogin, onBackHome, initialMode = 'login', theme, onToggleTheme }) => {
+  const [isRegistering, setIsRegistering] = useState(initialMode === 'register');
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [verificationPending, setVerificationPending] = useState(false);
   const [canResendVerification, setCanResendVerification] = useState(false);
@@ -169,7 +169,7 @@ const Login = ({ onLogin, theme, onToggleTheme }) => {
         : 'Sign in to access your dashboard.';
 
   return (
-    <div className="login-page landing-page">
+    <div className="login-page standalone-auth-page">
       <button
         type="button"
         className="theme-toggle login-theme-toggle"
@@ -179,48 +179,11 @@ const Login = ({ onLogin, theme, onToggleTheme }) => {
       >
         <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
       </button>
-      <div className="landing-shell">
-        <header className="landing-nav">
-          <div className="landing-wordmark">Smart Health<span>HEALTH MONITORING</span></div>
-          <p>YOUR HEALTH, OUR PRIORITY</p>
-        </header>
-
-        <main className="landing-layout">
-          <section className="landing-story">
-            <div className="landing-eyebrow"><span />A clearer view of your health</div>
-            <h1>Care starts with <em>understanding.</em></h1>
-            <p className="landing-description">
-              Bring your health information together, make sense of your reports, and keep an eye on the trends that matter to you.
-            </p>
-
-            <div className="landing-features">
-              <article>
-                <span>01</span>
-                <div><strong>Understand your reports</strong><p>Turn uploaded health reports into clear summaries and next steps.</p></div>
-              </article>
-              <article>
-                <span>02</span>
-                <div><strong>Stay connected</strong><p>Bring compatible smartwatch heart-rate readings into your health history.</p></div>
-              </article>
-              <article>
-                <span>03</span>
-                <div><strong>See your progress</strong><p>Review saved readings and keep your health information in one place.</p></div>
-              </article>
-            </div>
-
-            {!isRegistering && !isForgotPassword && !resetToken && !verificationEmail && (
-              <button
-                type="button"
-                className="landing-cta"
-                onClick={() => { setIsRegistering(true); setError(''); setNotice(''); }}
-              >
-                Get started <span aria-hidden="true">→</span>
-              </button>
-            )}
-          </section>
-
-          <div className="login-wrap">
-            <div className="login-card login-brand-card landing-auth-panel">
+      <div className="login-wrap standalone-login-wrap">
+        <button type="button" className="auth-home-link" onClick={onBackHome}>
+          <span aria-hidden="true">←</span> Back to home
+        </button>
+        <div className="login-card login-brand-card standalone-auth-card">
 
           <div className="login-welcome">
             <h1>{title}</h1>
@@ -394,11 +357,7 @@ const Login = ({ onLogin, theme, onToggleTheme }) => {
               </>
             )}
           </div>
-            </div>
-          </div>
-        </main>
-
-        <footer className="landing-footer">A thoughtful space for your health journey.</footer>
+        </div>
       </div>
     </div>
   );
