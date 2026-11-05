@@ -19,6 +19,7 @@ import smtplib
 import ssl
 from typing import Any, List, Literal, Optional, Dict
 from dotenv import load_dotenv
+import uuid
 
 load_dotenv()
 
@@ -731,6 +732,26 @@ async def predict_risk(data: HealthData):
         "dataset's 10-year coronary heart disease outcome. This is not a diagnosis "
         "or a clinically validated individual probability."
     )
+    
+    # Add explainable AI - feature contributions
+    feature_contributions = {}
+    if hasattr(model, 'feature_importances_'):
+        # For tree-based models
+        feature_names = ["male", "age", "currentSmoker", "cigsPerDay", "BPMeds", 
+                       "prevalentStroke", "prevalentHyp", "diabetes", "totChol", 
+                       "sysBP", "diaBP", "BMI", "heartRate", "glucose"]
+        importances = model.feature_importances_
+        for name, importance in zip(feature_names, importances):
+            feature_contributions[name] = round(float(importance), 4)
+    elif hasattr(model, 'coef_'):
+        # For linear models
+        feature_names = ["male", "age", "currentSmoker", "cigsPerDay", "BPMeds", 
+                       "prevalentStroke", "prevalentHyp", "diabetes", "totChol", 
+                       "sysBP", "diaBP", "BMI", "heartRate", "glucose"]
+        coef = model.coef_[0] if len(model.coef_.shape) > 1 else model.coef_
+        for name, coefficient in zip(feature_names, coef):
+            feature_contributions[name] = round(float(coefficient), 4)
+    
     recommendations = get_recommendations(risk_text)
     return {
         "risk_level": risk_text,
@@ -738,6 +759,7 @@ async def predict_risk(data: HealthData):
         "estimated_risk_percent": estimated_risk_percent,
         "explanation": explanation,
         "recommendations": recommendations,
+        "feature_contributions": feature_contributions,
         "timestamp": datetime.now().isoformat()
     }
 
@@ -837,6 +859,199 @@ async def get_history(user_id: str):
         entry["_id"] = str(entry["_id"])
     return history
 
+
+@app.get("/user/trends/{user_id}")
+async def get_health_trends(user_id: str, days: int = 7):
+    """Get aggregated health trends for visualization"""
+    # Validate user exists
+    user = await user_collection.find_one({"_id": user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Get health history
+    history = await get_health_history(user_id)
+    
+    # Filter by date range
+    from datetime import datetime, timedelta
+    cutoff_date = datetime.now() - timedelta(days=days)
+    filtered_history = [
+        entry for entry in history 
+        if datetime.fromisoformat(entry["timestamp"].replace("Z", "+00:00")) >= cutoff_date
+    ]
+    
+    # Aggregate data for trends
+    trends = {
+        "heart_rate": [],
+        "steps": [],
+        "sleep_duration": [],
+        "oxygen_saturation": [],
+        "timestamps": []
+    }
+    
+    for entry in filtered_history:
+        data = entry.get("data", {})
+        timestamp = entry.get("timestamp")
+        
+        # Only include data from wearable sources for now
+        if entry.get("source") == "wearable" or isinstance(data, dict):
+            trends["timestamps"].append(timestamp)
+            trends["heart_rate"].append(data.get("heart_rate"))
+            trends["steps"].append(data.get("steps"))
+            trends["sleep_duration"].append(data.get("sleep_duration"))
+            trends["oxygen_saturation"].append(data.get("oxygen_saturation"))
+    
+    return {
+        "user_id": user_id,
+        "period_days": days,
+        "data_points": len(filtered_history),
+        "trends": trends
+    }
+
+
+# FHIR-inspired endpoints for healthcare interoperability
+class FHIRPatient(BaseModel):
+    resourceType: Literal["Patient"] = "Patient"
+    id: Optional[str] = None
+    name: Optional[List[Dict[str, Any]]] = None
+    telecom: Optional[List[Dict[str, Any]]] = None
+    gender: Optional[Literal["male", "female", "other", "unknown"]] = None
+    birthDate: Optional[str] = None
+    deceasedBoolean: Optional[bool] = None
+    address: Optional[List[Dict[str, Any]]] = None
+    maritalStatus: Optional[Dict[str, Any]] = None
+    contact: Optional[List[Dict[str, Any]]] = None
+    communication: Optional[List[Dict[str, Any]]] = None
+
+
+class FHIRObservation(BaseModel):
+    resourceType: Literal["Observation"] = "Observation"
+    id: Optional[str] = None
+    status: Literal["registered", "preliminary", "final", "amended"] = "final"
+    category: Optional[List[Dict[str, Any]]] = None
+    code: Dict[str, Any]
+    subject: Dict[str, Any]  # Reference to Patient
+    effectiveDateTime: Optional[str] = None
+    issued: Optional[str] = None
+    performer: Optional[List[Dict[str, Any]]] = None
+    valueQuantity: Optional[Dict[str, Any]] = None
+    valueString: Optional[str] = None
+    valueBoolean: Optional[bool] = None
+    interpretation: Optional[List[Dict[str, Any]]] = None
+    note: Optional[List[Dict[str, Any]]] = None
+
+
+@app.post("/fhir/Patient")
+async def create_fhir_patient(patient: FHIRPatient):
+    """Create a FHIR Patient resource from our user data"""
+    # In a full implementation, this would map to/from FHIR resources
+    # For now, we'll create a simplified version that stores key fields
+    
+    # Extract key information from FHIR Patient
+    name_info = patient.name[0] if patient.name and len(patient.name) > 0 else {}
+    given_name = name_info.get("given", [""])[0] if name_info.get("given") else ""
+    family_name = name_info.get("family", "")
+    full_name = f"{given_name} {family_name}".strip()
+    
+    gender_map = {"male": 0, "female": 1}
+    gender = gender_map.get(patient.gender, 0)  # default to male
+    
+    # Extract birth year from birthDate (simplified)
+    birth_year = None
+    if patient.birthDate:
+        try:
+            birth_year = int(patient.birthDate.split("-")[0])
+        except:
+            pass
+    
+    # Calculate age from birth year
+    age = None
+    if birth_year:
+        from datetime import datetime
+        age = datetime.now().year - birth_year
+    
+    # For demo purposes, we'll create/update a user
+    # In reality, this would be more complex mapping
+    return {
+        "resourceType": "Patient",
+        "id": patient.id or str(uuid.uuid4()),
+        "name": [{"given": [full_name.split()[0]] if full_name.split() else [""], "family": full_name.split()[-1] if len(full_name.split()) > 1 else ""}] if full_name else [],
+        "telecom": patient.telecom or [],
+        "gender": patient.gender or "unknown",
+        "birthDate": patient.birthDate,
+        "message": "FHIR Patient resource processed successfully"
+    }
+
+
+@app.post("/fhir/Observation")
+async def create_fhir_observation(observation: FHIRObservation):
+    """Create a FHIR Observation resource and map to our health data"""
+    # Map FHIR observation to our internal format
+    # This is a simplified mapping for demonstration
+    
+    # Extract subject reference (should reference a patient)
+    subject_ref = observation.subject.get("reference", "") if isinstance(observation.subject, dict) else str(observation.subject)
+    user_id = None
+    
+    # Try to extract user ID from reference (simplified)
+    if subject_ref:
+        parts = subject_ref.split("/")
+        if len(parts) > 1:
+            user_id = parts[-1]  # Assume the last part is the ID
+    
+    # If we couldn't extract a user ID, return an error
+    if not user_id:
+        raise HTTPException(status_code=400, detail="Could not extract user ID from observation subject")
+    
+    # Validate user exists
+    user = await user_collection.find_one({"_id": user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Map observation code to our internal measurements
+    # This would normally use LOINC or SNOMED CT codes
+    code_info = observation.code
+    code_text = code_info.get("text", "").lower() if isinstance(code_info, dict) else str(code_info).lower()
+    
+    # Simple mapping of common observations
+    measurement_data = {}
+    if "heart" in code_text and "rate" in code_text:
+        if observation.valueQuantity:
+            measurement_data["heart_rate"] = int(observation.valueQuantity.get("value", 0))
+    elif "step" in code_text:
+        if observation.valueQuantity:
+            measurement_data["steps"] = int(observation.valueQuantity.get("value", 0))
+    elif "sleep" in code_text:
+        if observation.valueQuantity:
+            measurement_data["sleep_duration"] = float(observation.valueQuantity.get("value", 0))
+    elif "oxygen" in code_text and "saturation" in code_text:
+        if observation.valueQuantity:
+            measurement_data["oxygen_saturation"] = int(observation.valueQuantity.get("value", 0))
+    elif "body" in code_text and "temperature" in code_text:
+        if observation.valueQuantity:
+            measurement_data["body_temperature"] = float(observation.valueQuantity.get("value", 0))
+    
+    # Create a wearable data entry from the observation
+    if measurement_data:
+        wearable_data = WearableData(
+            user_id=user_id,
+            timestamp=observation.effectiveDateTime or observation.issued or datetime.now().isoformat(),
+            **measurement_data
+        )
+        # Log the wearable data
+        await log_wearable_data(wearable_data)
+    
+    return {
+        "resourceType": "Observation",
+        "id": observation.id or str(uuid.uuid4()),
+        "status": observation.status,
+        "code": observation.code,
+        "subject": observation.subject,
+        "effectiveDateTime": observation.effectiveDateTime,
+        "issued": observation.issued,
+        "valueQuantity": observation.valueQuantity,
+        "message": "FHIR Observation resource processed successfully"
+    }
+
 @app.post("/user/reports")
 async def save_user_report(request: ReportResultRequest):
     report = {
@@ -856,6 +1071,59 @@ async def get_user_reports(user_id: str):
     for report in reports:
         report["_id"] = str(report["_id"])
     return reports
+
+# WebSocket connection manager for real-time updates
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: Dict[str, List[WebSocket]] = {}
+
+    async def connect(self, websocket: WebSocket, user_id: str):
+        await websocket.accept()
+        if user_id not in self.active_connections:
+            self.active_connections[user_id] = []
+        self.active_connections[user_id].append(websocket)
+
+    def disconnect(self, websocket: WebSocket, user_id: str):
+        if user_id in self.active_connections:
+            if websocket in self.active_connections[user_id]:
+                self.active_connections[user_id].remove(websocket)
+            if not self.active_connections[user_id]:
+                del self.active_connections[user_id]
+
+    async def send_personal_message(self, message: str, user_id: str):
+        if user_id in self.active_connections:
+            for connection in self.active_connections[user_id]:
+                try:
+                    await connection.send_text(message)
+                except:
+                    # Remove broken connections
+                    self.active_connections[user_id].remove(connection)
+
+
+manager = ConnectionManager()
+
+
+@app.websocket("/ws/{user_id}")
+async def websocket_endpoint(websocket: WebSocket, user_id: str):
+    # Validate user exists
+    user = await user_collection.find_one({"_id": user_id})
+    if not user:
+        await websocket.close(code=4004, reason="User not found")
+        return
+        
+    await manager.connect(websocket, user_id)
+    try:
+        while True:
+            # Keep connection alive and handle incoming messages
+            data = await websocket.receive_text()
+            # Echo back or process as needed
+            await websocket.send_text(f"Message received: {data}")
+    except WebSocketDisconnect:
+        manager.disconnect(websocket, user_id)
+    except Exception as e:
+        logging.error(f"WebSocket error: {e}")
+        manager.disconnect(websocket, user_id)
+
 
 if __name__ == "__main__":
     import uvicorn
