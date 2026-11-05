@@ -6,95 +6,6 @@ import ImageScreening from './components/ImageScreening';
 import WatchConnectivity from './components/WatchConnectivity';
 import { healthService } from './services/healthService';
 
-const navItems = [
-  { key: 'dashboard', icon: 'dashboard', label: 'Dashboard' },
-  { key: 'history', icon: 'history', label: 'History' },
-  { key: 'watch', icon: 'watch', label: 'Watch' },
-  { key: 'wellness', icon: 'wellness', label: 'Wellness' },
-  { key: 'prediction', icon: 'prediction', label: 'AI Reports' },
-  { key: 'image-screening', icon: 'screening', label: 'Screening' },
-  { key: 'assistant', icon: 'assistant', label: 'Chatbot' },
-  { key: 'reports', icon: 'reports', label: 'Reports' },
-  { key: 'profile', icon: 'profile', label: 'Profile' },
-];
-
-const DockIcon = ({ name }) => {
-  const sharedProps = {
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 1.8,
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-  };
-
-  const shapes = {
-    dashboard: (
-      <g {...sharedProps}>
-        <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
-        <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
-        <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
-        <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
-      </g>
-    ),
-    history: (
-      <g {...sharedProps}>
-        <path d="M4 19.5h16M4.5 18V5" />
-        <path d="m6.5 15 4-4 3 2 5-6" />
-        <path d="M15.5 7H19v3.5" />
-      </g>
-    ),
-    wellness: (
-      <g {...sharedProps}>
-        <path d="M20 5c-6.5 0-12 2.7-12 8.1A5.9 5.9 0 0 0 14 19c5.3 0 6-8.1 6-14Z" />
-        <path d="M4 20c2.5-4.5 5.6-7.4 10-10" />
-      </g>
-    ),
-    watch: (
-      <g {...sharedProps}>
-        <path d="M8 4.5h8M8 19.5h8" />
-        <rect x="6" y="6" width="12" height="12" rx="4" />
-        <path d="M9 12h1.5l1-2 1.5 4 1-2H15" />
-      </g>
-    ),
-    prediction: (
-      <g {...sharedProps}>
-        <path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4M6 6l2.8 2.8m6.4 6.4L18 18m0-12-2.8 2.8m-6.4 6.4L6 18" />
-        <circle cx="12" cy="12" r="3.5" />
-      </g>
-    ),
-    screening: (
-      <g {...sharedProps}>
-        <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
-        <path d="M12 8v8M8 12h8" />
-      </g>
-    ),
-    assistant: (
-      <g {...sharedProps}>
-        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z" />
-        <path d="M8 8.5h8M8 12h5" />
-      </g>
-    ),
-    reports: (
-      <g {...sharedProps}>
-        <path d="M7 3.5h7l4.5 4.5v12A1.5 1.5 0 0 1 17 21.5H7A1.5 1.5 0 0 1 5.5 20V5A1.5 1.5 0 0 1 7 3.5Z" />
-        <path d="M14 3.5V8h4.5M8.5 12h7M8.5 15.5h7M8.5 19h4" />
-      </g>
-    ),
-    profile: (
-      <g {...sharedProps}>
-        <circle cx="12" cy="8" r="3.5" />
-        <path d="M5 20a7 7 0 0 1 14 0" />
-      </g>
-    ),
-  };
-
-  return (
-    <svg className="dock-icon" viewBox="0 0 24 24" aria-hidden="true">
-      {shapes[name]}
-    </svg>
-  );
-};
-
 const pageCopy = {
   dashboard: ['', 'Your health overview for today.'],
   history: ['Health History', 'Review your recent health readings.'],
@@ -182,13 +93,6 @@ const isHealthAssessmentRecord = (record) => {
     'smoking', 'exercise', 'cigs_per_day', 'bp_meds', 'prevalent_stroke', 'prevalent_hyp',
     'diabetes', 'tot_chol',
   ].every((key) => data[key] !== undefined && data[key] !== null));
-};
-
-const getTimeGreeting = () => {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
 };
 
 function App() {
@@ -610,11 +514,6 @@ function App() {
         <main className={`dashboard-grid page-${view}`}>
           {view === 'dashboard' && (
             <>
-              <section className="dashboard-welcome">
-                <p>{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-                <h1>{getTimeGreeting()}, {user?.name || 'there'}</h1>
-                <span>Your health, in clearer focus.</span>
-              </section>
               <DashboardRiskPanel prediction={latestPrediction?.prediction} />
               <section className="glass-panel hero-block dashboard-vitals-card">
                 <LiveVitalsPanel record={dashboardVitalsRecord} loading={historyLoading} />
@@ -983,11 +882,23 @@ function App() {
 }
 
 function DashboardQuickNav({ currentView, onNavigate, theme, onToggleTheme }) {
+  const items = [
+    ['dashboard', 'Overview'],
+    ['history', 'History'],
+    ['watch', 'Watch'],
+    ['wellness', 'Wellness'],
+    ['prediction', 'AI Reports'],
+    ['image-screening', 'Screening'],
+    ['assistant', 'Chatbot'],
+    ['reports', 'Reports'],
+    ['profile', 'Profile'],
+  ];
+
   return (
     <nav className="dashboard-inner-nav" aria-label="Health app sections">
       <span className="dashboard-inner-brand"><img src="/smart-health-mark.png" alt="" />Smart Health</span>
       <div className="dashboard-inner-tabs">
-        {navItems.map(({ key, icon, label }) => <button key={key} type="button" className={currentView === key ? 'active' : ''} aria-current={currentView === key ? 'page' : undefined} onClick={() => onNavigate(key)}><DockIcon name={icon} /><span>{key === 'dashboard' ? 'Overview' : label}</span></button>)}
+        {items.map(([key, label]) => <button key={key} type="button" className={currentView === key ? 'active' : ''} aria-current={currentView === key ? 'page' : undefined} onClick={() => onNavigate(key)}>{label}</button>)}
       </div>
       <button type="button" className="dashboard-theme-toggle" onClick={onToggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>{theme === 'dark' ? '☀' : '☾'}</button>
     </nav>

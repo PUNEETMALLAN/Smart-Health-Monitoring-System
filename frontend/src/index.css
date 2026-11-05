@@ -2159,6 +2159,30 @@ button {
 
 }
 
+/* Use the viewport for the health panels without the separate nav or greeting rows. */
+.app-shell .content-panel {
+  min-height: 100vh;
+  padding: clamp(10px, 1.5vw, 24px);
+}
+.app-shell .dashboard-inner-nav,
+.app-shell .dashboard-welcome {
+  display: none !important;
+}
+.app-shell .page-dashboard {
+  min-height: calc(100vh - clamp(20px, 3vw, 48px));
+  margin: 0;
+  padding: clamp(16px, 2vw, 30px);
+  border: 2px solid rgba(255,255,255,.88);
+  border-radius: 32px;
+}
+@media (max-width: 760px) {
+  .app-shell .page-dashboard {
+    min-height: calc(100vh - 24px);
+    padding: 13px;
+    border-radius: 22px;
+  }
+}
+
 /* Navigation now lives in the dashboard frame; no separate header or dock. */
 .app-shell .content-panel { padding-bottom: 40px; }
 .dashboard-inner-nav {
@@ -6130,6 +6154,30 @@ html[data-theme="light"] .login-page.landing-page .login-theme-toggle {
   }
 }
 
+/* Use the viewport for the health panels without separate nav or greeting rows. */
+.app-shell .content-panel {
+  min-height: 100vh;
+  padding: clamp(10px, 1.5vw, 24px);
+}
+.app-shell .dashboard-inner-nav,
+.app-shell .dashboard-welcome {
+  display: none !important;
+}
+.app-shell .page-dashboard {
+  min-height: calc(100vh - clamp(20px, 3vw, 48px));
+  margin: 0;
+  padding: clamp(16px, 2vw, 30px);
+  border: 2px solid rgba(255,255,255,.88);
+  border-radius: 32px;
+}
+@media (max-width: 760px) {
+  .app-shell .page-dashboard {
+    min-height: calc(100vh - 24px);
+    padding: 13px;
+    border-radius: 22px;
+  }
+}
+
 /* Soft glass wellness theme inspired by the supplied dashboard reference. */
 :root {
   --app-bg: #aaaed0;
@@ -6497,4 +6545,37 @@ body {
   .dashboard-inner-tabs button { flex: 0 0 auto; padding: 0 12px; }
   .dashboard-inner-profile { margin-left: auto; }
   .app-shell .page-dashboard { padding: 14px; border-radius: 0 0 24px 24px; }
+}
+
+/* Final viewport fit after the shared glass theme declarations. */
+.app-shell .content-panel { min-height: 100vh; padding: clamp(10px, 1.5vw, 24px); }
+.app-shell .dashboard-inner-nav,
+.app-shell .dashboard-welcome { display: none !important; }
+.app-shell .page-dashboard {
+  min-height: calc(100vh - clamp(20px, 3vw, 48px));
+  margin: 0;
+  padding: clamp(16px, 2vw, 30px);
+  border: 2px solid rgba(255,255,255,.88);
+  border-radius: 32px;
+}
+@media (max-width: 760px) {
+  .app-shell .page-dashboard { min-height: calc(100vh - 24px); padding: 13px; border-radius: 22px; }
+}
+
+/* Keep the upper in-frame section navigation; omit the lower dock. */
+.app-shell .dashboard-inner-nav {
+  display: flex !important;
+  margin: 0;
+  border: 2px solid rgba(255,255,255,.88);
+  border-bottom: 0;
+  border-radius: 30px 30px 0 0;
+}
+.app-shell .page-dashboard {
+  min-height: calc(100vh - 116px);
+  border-top: 0;
+  border-radius: 0 0 32px 32px;
+}
+@media (max-width: 760px) {
+  .app-shell .dashboard-inner-nav { border-radius: 22px 22px 0 0; }
+  .app-shell .page-dashboard { min-height: calc(100vh - 120px); border-radius: 0 0 22px 22px; }
 }
