@@ -7103,8 +7103,12 @@ body #root .app-shell .dashboard-theme-toggle:hover:not(:disabled) {
 }
 
 #root .dashboard-inner-brand {
-  font-family: cursive;
+  font-family: 'Great Vibes', cursive;
+  font-size: 1.8rem;
+  font-weight: 400;
   letter-spacing: 0;
+  line-height: 1.1;
+  text-transform: none;
 }
 
 body #root .app-shell .image-screening-type-select {
