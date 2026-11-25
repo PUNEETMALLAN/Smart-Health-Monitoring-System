@@ -6734,3 +6734,49 @@ body {
   .app-shell .dashboard-inner-nav { min-height: 76px; border-radius: 0; }
   .app-shell .page-dashboard { min-height: calc(100vh - 76px); border-radius: 0; }
 }
+
+body,
+body #root * {
+  color: #000 !important;
+}
+
+body,
+.app-shell,
+.app-shell > .sidebar,
+.app-shell .content-panel,
+.app-shell .dashboard-inner-nav,
+.app-shell .page-dashboard,
+.home-page,
+.login-page.landing-page,
+.login-page.standalone-auth-page {
+  background: #f4efe4 !important;
+}
+
+.app-shell .glass-panel,
+.app-shell .dashboard-card,
+.app-shell .hero-block,
+.app-shell .mini-summary,
+.app-shell .history-item,
+.app-shell .risk-box,
+.app-shell .risk-metric-item,
+.app-shell .assistant-box,
+.app-shell .chat-message,
+.app-shell .report-analysis-result,
+.app-shell .report-metric,
+.app-shell .profile-panel-inner,
+.app-shell .empty-state,
+.app-shell .image-screening-upload,
+.app-shell .image-screening-type,
+.home-page .home-feature-card,
+.login-page.landing-page .landing-auth-panel,
+.login-page.standalone-auth-page .standalone-auth-card {
+  background: #fffdf8 !important;
+}
+
+.app-shell button,
+.home-page button,
+.login-page button {
+  color: #000 !important;
+  background: #f7f3ea !important;
+  border-color: #e2d8c7 !important;
+}
