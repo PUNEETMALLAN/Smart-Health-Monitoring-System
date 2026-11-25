@@ -514,11 +514,11 @@ function App() {
         <main className={`dashboard-grid page-${view}`}>
           {view === 'dashboard' && (
             <>
-              <DashboardRiskPanel prediction={latestPrediction?.prediction} />
               <section className="glass-panel hero-block dashboard-vitals-card">
                 <LiveVitalsPanel record={dashboardVitalsRecord} loading={historyLoading} />
                 {historyError && <p className="inline-error">{historyError}</p>}
               </section>
+              <DashboardRiskPanel prediction={latestPrediction?.prediction} />
               <DashboardTrendPanel history={healthHistory} />
               <section className="glass-panel dashboard-card model-inputs-card">
                 <DashboardModelInputs
