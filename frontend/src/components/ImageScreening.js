@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { healthService } from '../services/healthService';
 
 const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
@@ -11,6 +11,8 @@ const ImageScreening = ({ onScreeningComplete }) => {
   const [previewUrl, setPreviewUrl] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
+  const [isTypeMenuOpen, setIsTypeMenuOpen] = useState(false);
+  const typeMenuRef = useRef(null);
 
   useEffect(() => {
     if (!image) {
@@ -22,6 +24,15 @@ const ImageScreening = ({ onScreeningComplete }) => {
     setPreviewUrl(objectUrl);
     return () => URL.revokeObjectURL(objectUrl);
   }, [image]);
+
+  useEffect(() => {
+    if (!isTypeMenuOpen) return undefined;
+    const closeMenu = (event) => {
+      if (!typeMenuRef.current?.contains(event.target)) setIsTypeMenuOpen(false);
+    };
+    document.addEventListener('mousedown', closeMenu);
+    return () => document.removeEventListener('mousedown', closeMenu);
+  }, [isTypeMenuOpen]);
 
   const handleImageChange = (event) => {
     const selectedImage = event.target.files?.[0];
@@ -49,11 +60,12 @@ const ImageScreening = ({ onScreeningComplete }) => {
     setResult(null);
   };
 
-  const handleImageTypeChange = (event) => {
-    setImageType(event.target.value);
+  const handleImageTypeChange = (nextType) => {
+    setImageType(nextType);
     setImage(null);
     setError('');
     setResult(null);
+    setIsTypeMenuOpen(false);
   };
 
   const analyzeImage = async () => {
@@ -94,13 +106,44 @@ const ImageScreening = ({ onScreeningComplete }) => {
         the FracAtlas fracture classifier. Images are analyzed for this request and are not saved.
       </p>
 
-      <label className="image-screening-type">
-        Image type
-        <select value={imageType} onChange={handleImageTypeChange} disabled={isAnalyzing}>
-          <option value="skin">Skin photo</option>
-          <option value="bone-xray">Bone X-ray (FracAtlas)</option>
-        </select>
-      </label>
+      <div className="image-screening-type" ref={typeMenuRef}>
+        <span className="image-screening-type-label">Image type</span>
+        <div className="image-screening-type-select">
+          <button
+            type="button"
+            className="image-screening-type-button"
+            aria-haspopup="listbox"
+            aria-expanded={isTypeMenuOpen}
+            disabled={isAnalyzing}
+            onClick={() => setIsTypeMenuOpen((open) => !open)}
+          >
+            <span>{imageType === 'skin' ? 'Skin photo' : 'Bone X-ray (FracAtlas)'}</span>
+            <span className="image-screening-type-chevron" aria-hidden="true">⌄</span>
+          </button>
+          {isTypeMenuOpen && (
+            <div className="image-screening-type-menu" role="listbox" aria-label="Image type">
+              <button
+                type="button"
+                role="option"
+                aria-selected={imageType === 'skin'}
+                className={imageType === 'skin' ? 'selected' : ''}
+                onClick={() => handleImageTypeChange('skin')}
+              >
+                Skin photo
+              </button>
+              <button
+                type="button"
+                role="option"
+                aria-selected={imageType === 'bone-xray'}
+                className={imageType === 'bone-xray' ? 'selected' : ''}
+                onClick={() => handleImageTypeChange('bone-xray')}
+              >
+                Bone X-ray (FracAtlas)
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
 
       <label className="image-screening-upload">
         <span className="image-screening-upload-icon" aria-hidden="true">＋</span>

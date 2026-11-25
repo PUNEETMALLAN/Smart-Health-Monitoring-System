@@ -547,18 +547,113 @@ button {
 }
 
 .image-screening-type {
-  display: grid;
-  gap: 8px;
-  max-width: 360px;
-  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2vw, 28px);
+  width: min(100%, 1040px);
+  margin-top: 24px;
+  font-weight: 700;
 }
 
-.image-screening-type select {
-  padding: 10px 12px;
-  border: 1px solid var(--stroke);
+.image-screening-type-label {
+  flex: 0 0 clamp(110px, 22%, 220px);
+  color: #273448 !important;
+  font-size: clamp(1rem, 1.8vw, 1.35rem);
+}
+
+.image-screening-type-select {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+}
+
+.image-screening-type-button {
+  display: flex;
+  width: 100%;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px;
+  border: 2px solid #8ba9ca !important;
+  border-radius: 16px;
+  color: #172235 !important;
+  background: #fff !important;
+  box-shadow: 0 3px 8px rgba(48, 71, 103, 0.08);
+  font-size: clamp(1rem, 1.8vw, 1.3rem);
+  text-align: left;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.image-screening-type-button:hover {
+  border-color: #6f91b8 !important;
+}
+
+.image-screening-type-button:focus-visible {
+  outline: 3px solid rgba(105, 153, 211, 0.35);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(105, 153, 211, 0.12);
+}
+
+.image-screening-type-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.image-screening-type-chevron {
+  color: #747e8c !important;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.image-screening-type-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  overflow: hidden;
+  padding: 7px;
+  border: 1px solid rgba(120, 146, 177, 0.25);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(43, 61, 84, 0.2);
+}
+
+.image-screening-type-menu button {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 18px;
+  border: 0 !important;
   border-radius: 10px;
-  color: var(--text);
-  background: rgba(8, 18, 39, 0.65);
+  color: #172235 !important;
+  background: transparent !important;
+  font-size: clamp(1rem, 1.65vw, 1.2rem);
+  text-align: left;
+  transition: color 140ms ease, background 140ms ease;
+}
+
+.image-screening-type-menu button:hover,
+.image-screening-type-menu button.selected {
+  color: #fff !important;
+  background: #79a7df !important;
+}
+
+@media (max-width: 600px) {
+  .image-screening-type {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .image-screening-type-label {
+    flex-basis: auto;
+  }
+
+  .image-screening-type-button {
+    min-height: 54px;
+  }
 }
 
 .image-screening-type option {
