@@ -6374,6 +6374,9 @@ body {
 .app-shell .chat-message,
 .app-shell .report-analysis-result,
 .app-shell .report-metric,
+.app-shell .dashboard-risk-card,
+.app-shell .dashboard-trends-card,
+.app-shell .model-inputs-card,
 .app-shell .profile-panel-inner,
 .app-shell .empty-state,
 .app-shell .image-screening-upload,
@@ -7044,4 +7047,48 @@ body,
   .app-shell .dashboard-inner-tabs button {
     padding: 0 11px;
   }
+}
+
+body #root .app-shell .tag,
+body #root .app-shell .pill,
+body #root .app-shell .live-tag,
+.app-shell .panel-icon,
+.app-shell .metric-icon {
+  color: #000 !important;
+  border-color: #cbdcca !important;
+  background: #dce9dc !important;
+}
+
+body #root button {
+  color: #000 !important;
+  border-color: #cbdcca !important;
+  background: #dce9dc !important;
+}
+
+body #root button:hover:not(:disabled) {
+  background: #cfe0cf !important;
+}
+
+body #root .app-shell .dashboard-inner-tabs button {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none;
+}
+
+body #root .app-shell .dashboard-inner-tabs button:hover:not(.active) {
+  background: #e9eee7 !important;
+}
+
+body #root .app-shell .dashboard-inner-tabs button.active {
+  background: #dce9dc !important;
+  box-shadow: inset 0 0 0 1px #cfdfcf !important;
+}
+
+body #root .app-shell .dashboard-theme-toggle {
+  border-color: #e1e8df !important;
+  background: #f6f8f4 !important;
+}
+
+body #root .app-shell .dashboard-theme-toggle:hover:not(:disabled) {
+  background: #e9eee7 !important;
 }
