@@ -896,7 +896,7 @@ function DashboardQuickNav({ currentView, onNavigate, theme, onToggleTheme }) {
 
   return (
     <nav className="dashboard-inner-nav" aria-label="Health app sections">
-      <span className="dashboard-inner-brand"><img src="/smart-health-mark.png" alt="" />Smart Health</span>
+      <span className="dashboard-inner-brand">Smart Health</span>
       <div className="dashboard-inner-tabs">
         {items.map(([key, label]) => <button key={key} type="button" className={currentView === key ? 'active' : ''} aria-current={currentView === key ? 'page' : undefined} onClick={() => onNavigate(key)}>{label}</button>)}
       </div>

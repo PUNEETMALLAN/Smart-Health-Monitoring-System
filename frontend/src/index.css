@@ -6477,13 +6477,6 @@ body {
   white-space: nowrap;
 }
 
-.dashboard-inner-brand img {
-  width: 25px;
-  height: 25px;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
-}
-
 .dashboard-inner-tabs {
   display: flex;
   align-items: center;
@@ -6818,10 +6811,6 @@ body,
   letter-spacing: -0.02em;
 }
 
-.app-shell .dashboard-inner-brand img {
-  filter: none;
-}
-
 .app-shell .dashboard-inner-tabs {
   gap: 4px;
   padding: 5px;
@@ -7091,4 +7080,58 @@ body #root .app-shell .dashboard-theme-toggle {
 
 body #root .app-shell .dashboard-theme-toggle:hover:not(:disabled) {
   background: #e9eee7 !important;
+}
+
+#root h1,
+#root h2,
+#root h3,
+#root h4,
+#root h5,
+#root h6,
+#root .dashboard-inner-brand,
+#root .dashboard-inner-tabs button {
+  text-transform: uppercase;
+}
+
+body #root .app-shell .image-screening-type-select {
+  display: flex;
+  flex-direction: column;
+}
+
+body #root .app-shell .image-screening-type:has(.image-screening-type-menu) {
+  align-items: flex-start;
+}
+
+body #root .app-shell .image-screening-type-menu {
+  position: static;
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px;
+  border: 1px solid #dfe6dd;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 14px 30px rgba(32, 54, 37, 0.14);
+}
+
+body #root .app-shell .image-screening-type-menu button {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  margin: 2px 0;
+  padding: 10px 12px;
+  border: 1px solid transparent !important;
+  border-radius: 10px;
+  background: #dce9dc !important;
+  font-size: 0.92rem;
+  text-align: left;
+}
+
+body #root .app-shell .image-screening-type-menu button[aria-selected="true"] {
+  border-color: #cbdcca !important;
+  background: #cfe0cf !important;
+  font-weight: 650;
+}
+
+body #root .app-shell .image-screening-type-menu button:hover:not(:disabled) {
+  background: #cfe0cf !important;
 }
