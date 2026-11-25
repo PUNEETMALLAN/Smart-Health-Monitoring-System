@@ -6746,6 +6746,7 @@ body,
 .app-shell .content-panel,
 .app-shell .dashboard-inner-nav,
 .app-shell .page-dashboard,
+.app-shell .dashboard-grid:not(.page-dashboard),
 .home-page,
 .login-page.landing-page,
 .login-page.standalone-auth-page {
@@ -6779,4 +6780,268 @@ body,
   color: #000 !important;
   background: #f7f3ea !important;
   border-color: #e2d8c7 !important;
+}
+
+body,
+.app-shell,
+.app-shell .content-panel,
+.app-shell .page-dashboard,
+.app-shell .dashboard-grid:not(.page-dashboard),
+.home-page,
+.login-page.landing-page,
+.login-page.standalone-auth-page {
+  background: #f2f5ef !important;
+}
+
+.app-shell .dashboard-inner-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 76px;
+  margin: 0;
+  padding: 12px clamp(18px, 3vw, 42px);
+  border: 0 !important;
+  border-bottom: 1px solid #e2e9e1 !important;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.94) !important;
+  box-shadow: 0 4px 18px rgba(32, 54, 37, 0.05);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.app-shell .dashboard-inner-brand {
+  font-size: 1rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.app-shell .dashboard-inner-brand img {
+  filter: none;
+}
+
+.app-shell .dashboard-inner-tabs {
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #e7ece5;
+  border-radius: 999px;
+  background: #f5f7f3;
+}
+
+.app-shell .dashboard-inner-tabs button {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: transparent !important;
+  font-size: 0.83rem;
+  font-weight: 600;
+  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.app-shell .dashboard-inner-tabs button:hover:not(.active) {
+  background: #e9eee7 !important;
+}
+
+.app-shell .dashboard-inner-tabs button.active {
+  background: #dce9dc !important;
+  box-shadow: inset 0 0 0 1px #cfdfcf;
+}
+
+.app-shell .dashboard-theme-toggle {
+  width: 42px;
+  height: 42px;
+  border: 1px solid #e1e8df !important;
+  background: #f6f8f4 !important;
+}
+
+.app-shell .dashboard-grid:not(.page-dashboard) {
+  min-height: calc(100vh - 76px);
+  margin: 0;
+  padding: clamp(22px, 4vw, 48px);
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+}
+
+.app-shell .page-dashboard {
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+}
+
+.app-shell .page-view-heading {
+  gap: 6px 24px;
+  margin: 0 0 14px;
+  padding: 0 4px 8px;
+}
+
+.app-shell .page-view-heading h1 {
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+
+.app-shell .page-view-heading p {
+  margin-top: 2px;
+  font-size: 0.98rem;
+}
+
+.app-shell .glass-panel,
+.app-shell .dashboard-card,
+.app-shell .hero-block,
+.app-shell .mini-summary,
+.app-shell .history-item,
+.app-shell .risk-box,
+.app-shell .risk-metric-item,
+.app-shell .assistant-box,
+.app-shell .chat-message,
+.app-shell .report-analysis-result,
+.app-shell .report-metric,
+.app-shell .profile-panel-inner,
+.app-shell .empty-state,
+.app-shell .image-screening-upload,
+.app-shell .image-screening-type,
+.app-shell .watch-reading-panel,
+.app-shell .wellness-goal {
+  border: 1px solid #e2e9e1 !important;
+  border-radius: 20px;
+  background: #fff !important;
+  box-shadow: 0 10px 28px rgba(32, 54, 37, 0.055) !important;
+}
+
+.app-shell .dashboard-card,
+.app-shell .glass-panel:not(.topbar) {
+  padding: clamp(20px, 2.5vw, 32px);
+}
+
+.app-shell .watch-card {
+  max-width: 860px;
+  margin-top: 4px;
+}
+
+.app-shell .watch-heading {
+  margin-bottom: 4px;
+}
+
+.app-shell .watch-heading > div {
+  gap: 12px;
+}
+
+.app-shell .watch-heading > div > strong {
+  font-size: 1.05rem;
+}
+
+.app-shell .watch-status {
+  padding: 7px 11px;
+  border: 1px solid #e5e9e2;
+  border-radius: 999px;
+  background: #f7f8f5;
+  font-size: 0.78rem;
+}
+
+.app-shell .watch-status.connected {
+  background: #e8f2e8;
+}
+
+.app-shell .watch-status i {
+  background: #a7aaa0;
+}
+
+.app-shell .watch-status.connected i {
+  background: #54845d;
+  box-shadow: 0 0 0 3px rgba(84, 132, 93, 0.14);
+}
+
+.app-shell .watch-intro {
+  max-width: 680px;
+  margin: 12px 0 20px;
+  line-height: 1.65;
+}
+
+.app-shell .watch-reading-panel {
+  min-height: 190px;
+  align-content: center;
+  gap: 12px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #f8faf6, #eef4ed) !important;
+  box-shadow: inset 0 1px 0 #fff !important;
+}
+
+.app-shell .watch-reading-panel > span {
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+.app-shell .watch-reading-panel > strong {
+  font-size: clamp(3rem, 8vw, 4.5rem);
+  font-weight: 650;
+  letter-spacing: -0.06em;
+}
+
+.app-shell .watch-reading-panel > p {
+  margin-top: 2px;
+}
+
+.app-shell .watch-primary-button,
+.app-shell .watch-secondary-button,
+.app-shell .primary-button,
+.app-shell .profile-logout-btn,
+.app-shell .login-btn,
+.app-shell .image-screening-analyze {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid #cbdcca !important;
+  border-radius: 12px;
+  background: #dce9dc !important;
+  font-weight: 650;
+}
+
+.app-shell button,
+.home-page button,
+.login-page button {
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.app-shell button:hover:not(:disabled),
+.home-page button:hover:not(:disabled),
+.login-page button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(32, 54, 37, 0.1);
+}
+
+.app-shell button:focus-visible,
+.home-page button:focus-visible,
+.login-page button:focus-visible,
+.app-shell input:focus-visible,
+.app-shell select:focus-visible,
+.app-shell textarea:focus-visible {
+  outline: 3px solid rgba(86, 129, 91, 0.35);
+  outline-offset: 2px;
+}
+
+.app-shell input,
+.app-shell select,
+.app-shell textarea {
+  border: 1px solid #dfe6dd !important;
+  border-radius: 12px;
+  background: #fff !important;
+}
+
+@media (max-width: 760px) {
+  .app-shell .dashboard-inner-nav {
+    padding: 10px 12px;
+  }
+
+  .app-shell .dashboard-grid:not(.page-dashboard) {
+    min-height: calc(100vh - 76px);
+    padding: 20px 14px 28px;
+  }
+
+  .app-shell .dashboard-inner-tabs {
+    max-width: 100%;
+  }
+
+  .app-shell .dashboard-inner-tabs button {
+    padding: 0 11px;
+  }
 }
