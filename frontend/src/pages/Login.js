@@ -20,7 +20,7 @@ const clearActionToken = () => {
   window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
 };
 
-const Login = ({ onLogin, onBackHome, initialMode = 'login', theme, onToggleTheme }) => {
+const Login = ({ onLogin, onBackHome, initialMode = 'login' }) => {
   const [isRegistering, setIsRegistering] = useState(initialMode === 'register');
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [verificationPending, setVerificationPending] = useState(false);
@@ -170,15 +170,6 @@ const Login = ({ onLogin, onBackHome, initialMode = 'login', theme, onToggleThem
 
   return (
     <div className="login-page standalone-auth-page">
-      <button
-        type="button"
-        className="theme-toggle login-theme-toggle"
-        onClick={onToggleTheme}
-        aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-        title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-      >
-        <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
-      </button>
       <div className="login-wrap standalone-login-wrap">
         <button type="button" className="auth-home-link" onClick={onBackHome}>
           <span aria-hidden="true">←</span> Back to home

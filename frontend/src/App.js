@@ -103,13 +103,6 @@ function App() {
   const [view, setView] = useState('dashboard');
   const [showLogin, setShowLogin] = useState(hasAccountAction.current);
   const [loginMode, setLoginMode] = useState('login');
-  const [theme, setTheme] = useState(() => {
-    try {
-      return localStorage.getItem('health_theme') === 'light' ? 'light' : 'dark';
-    } catch (error) {
-      return 'dark';
-    }
-  });
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
   const [healthHistory, setHealthHistory] = useState([]);
@@ -145,15 +138,8 @@ function App() {
   });
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem('health_theme', theme);
-    } catch (error) {
-      // The selected theme still applies for this session if storage is unavailable.
-    }
-  }, [theme]);
-
-  const toggleTheme = () => setTheme((current) => (current === 'dark' ? 'light' : 'dark'));
+    document.documentElement.dataset.theme = 'light';
+  }, []);
 
   useEffect(() => {
     if (!user?.user_id) {
@@ -499,8 +485,6 @@ function App() {
       onLogin={handleLogin}
       onBackHome={() => setShowLogin(false)}
       initialMode={loginMode}
-      theme={theme}
-      onToggleTheme={toggleTheme}
     />;
   }
 
@@ -509,7 +493,7 @@ function App() {
   return (
     <div className="app-shell">
       <div className={`content-panel ${view === 'prediction' ? 'prediction-layout' : ''}`}>
-        <DashboardQuickNav currentView={view} onNavigate={setView} theme={theme} onToggleTheme={toggleTheme} />
+        <DashboardQuickNav currentView={view} onNavigate={setView} />
 
         <main className={`dashboard-grid page-${view}`}>
           {view === 'dashboard' && (
@@ -881,7 +865,7 @@ function App() {
   );
 }
 
-function DashboardQuickNav({ currentView, onNavigate, theme, onToggleTheme }) {
+function DashboardQuickNav({ currentView, onNavigate }) {
   const items = [
     ['dashboard', 'Overview'],
     ['history', 'History'],
@@ -900,7 +884,6 @@ function DashboardQuickNav({ currentView, onNavigate, theme, onToggleTheme }) {
       <div className="dashboard-inner-tabs">
         {items.map(([key, label]) => <button key={key} type="button" className={currentView === key ? 'active' : ''} aria-current={currentView === key ? 'page' : undefined} onClick={() => onNavigate(key)}>{label}</button>)}
       </div>
-      <button type="button" className="dashboard-theme-toggle" onClick={onToggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>{theme === 'dark' ? '☀' : '☾'}</button>
     </nav>
   );
 }
