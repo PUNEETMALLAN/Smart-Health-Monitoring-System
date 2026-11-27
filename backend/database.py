@@ -11,7 +11,17 @@ except Exception:
     AsyncIOMotorClient = None
 
 
+MONGO_DETAILS = os.getenv("MONGO_DETAILS", "mongodb://localhost:27017")
+
+
 def _mongo_available():
+    if MONGO_DETAILS and "://" in MONGO_DETAILS:
+        mongodb_target = MONGO_DETAILS.lower()
+        if not mongodb_target.startswith("mongodb://localhost") and not mongodb_target.startswith(
+            "mongodb://127.0.0.1"
+        ):
+            return AsyncIOMotorClient is not None
+
     try:
         with socket.create_connection(("localhost", 27017), timeout=1):
             return True
@@ -124,9 +134,6 @@ class SQLiteReportResults:
             ).fetchall()
         return MemoryCursor([json.loads(row[0]) for row in rows])
 
-
-# In a real production app, these would be environment variables
-MONGO_DETAILS = os.getenv("MONGO_DETAILS", "mongodb://localhost:27017")
 
 client = None
 user_collection = None
