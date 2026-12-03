@@ -3052,7 +3052,21 @@ body {
 }
 
 .standalone-auth-card .auth-links .toggle-btn {
-  color: #d4e0b6 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #fffdf8 !important;
+  box-shadow: none !important;
+}
+
+.standalone-auth-card .auth-links {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.standalone-auth-card .auth-links .toggle-btn:hover {
+  background: transparent !important;
+  color: #fffdf8 !important;
+  box-shadow: none !important;
 }
 
 @media (max-width: 820px) {
@@ -5396,18 +5410,14 @@ html[data-theme="light"] .app-shell .image-screening-notice p {
   color: #77715f !important;
 }
 
-/* Keep native select controls and their menus aligned with the active theme. */
+/* Use the browser's native indicator so selects display a single arrow. */
 .app-shell select,
 .login-page select {
-  appearance: none;
-  -webkit-appearance: none;
+  appearance: auto;
+  -webkit-appearance: menulist;
   min-height: 40px;
-  padding-right: 38px !important;
   border-radius: 12px !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23c5bdab' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'/%3E%3C/svg%3E") !important;
-  background-position: right 12px center !important;
-  background-repeat: no-repeat !important;
-  background-size: 16px !important;
+  background-image: none !important;
 }
 
 /* This control has its own compact layout; keep its native single arrow. */
@@ -5430,11 +5440,6 @@ html[data-theme="light"] .app-shell .image-screening-type select {
 .login-page select option {
   color: #f3f0e8;
   background: #292820;
-}
-
-html[data-theme="light"] .app-shell select,
-html[data-theme="light"] .login-page select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23595c52' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'/%3E%3C/svg%3E") !important;
 }
 
 html[data-theme="light"] .app-shell select option,
@@ -7189,4 +7194,98 @@ body #root .app-shell .image-screening-type-menu button[aria-selected="true"] {
 
 body #root .app-shell .image-screening-type-menu button:hover:not(:disabled) {
   background: #cfe0cf !important;
+}
+
+/* Keep standalone authentication controls free of the global green button treatment. */
+body #root .login-page.standalone-auth-page .auth-links .toggle-btn,
+body #root .login-page.standalone-auth-page .auth-home-link {
+  border: 0 !important;
+  background: transparent !important;
+  color: #343a30 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  text-decoration: none;
+}
+
+body #root .login-page.standalone-auth-page .auth-links .toggle-btn:hover,
+body #root .login-page.standalone-auth-page .auth-links .toggle-btn:focus,
+body #root .login-page.standalone-auth-page .auth-links .toggle-btn:active,
+body #root .login-page.standalone-auth-page .auth-home-link:hover,
+body #root .login-page.standalone-auth-page .auth-home-link:focus,
+body #root .login-page.standalone-auth-page .auth-home-link:active {
+  border: 0 !important;
+  background: transparent !important;
+  color: #343a30 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-page::before {
+    animation: home-glow-drift 18s ease-in-out infinite alternate;
+  }
+
+  .home-copy > *,
+  .home-feature-card,
+  .home-feature-footnote,
+  .home-footer {
+    animation: home-rise-in 700ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+  }
+
+  .home-copy > :nth-child(1) { animation-delay: 80ms; }
+  .home-copy > :nth-child(2) { animation-delay: 160ms; }
+  .home-copy > :nth-child(3) { animation-delay: 240ms; }
+  .home-copy > :nth-child(4) { animation-delay: 320ms; }
+  .home-copy > :nth-child(5) { animation-delay: 400ms; }
+  .home-feature-card:nth-child(1) { animation-delay: 260ms, 1s; }
+  .home-feature-card:nth-child(2) { animation-delay: 400ms, 2.2s; }
+  .home-feature-footnote { animation-delay: 540ms; }
+  .home-footer { animation-delay: 600ms; }
+
+  .home-feature-card {
+    animation-name: home-rise-in, home-card-drift;
+    animation-duration: 700ms, 7s;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.25, 1), ease-in-out;
+    animation-iteration-count: 1, infinite;
+    animation-direction: normal, alternate;
+  }
+
+  .home-eyebrow > span {
+    animation: home-status-pulse 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes home-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes home-card-drift {
+  from { translate: 0 0; }
+  to { translate: 0 -5px; }
+}
+
+@keyframes home-glow-drift {
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  to { transform: scale(1.08) translate3d(-1.5%, 1%, 0); }
+}
+
+@keyframes home-status-pulse {
+  50% { box-shadow: 0 0 20px rgba(183, 203, 143, 0.95); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page *,
+  .home-page::before,
+  .home-page::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
 }
