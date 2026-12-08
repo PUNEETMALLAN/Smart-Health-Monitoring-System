@@ -380,8 +380,10 @@ function App() {
 
   const handleImageScreeningComplete = ({ imageType, fileName, result }) => {
     const detail = imageType === 'bone-xray'
-      ? result.prediction
-      : result.matches.map((match) => match.category.replaceAll('_', ' ')).join(', ');
+      ? result.prediction || result.explanation
+      : result.explanation || (Array.isArray(result.matches)
+        ? result.matches.map((match) => match.category.replaceAll('_', ' ')).join(', ')
+        : 'AI image analysis complete');
     addAnalysisActivity({
       type: imageType === 'bone-xray' ? 'Bone X-ray screening' : 'Skin image screening',
       summary: `${fileName}: ${detail}`,
@@ -708,14 +710,21 @@ function App() {
                       </>}
 
                       {(report.result_type === 'skin-scan' || report.result_type === 'bone-xray') && <>
-                        {result.prediction && <p className="report-analysis-summary">Screening result: <strong>{result.prediction}</strong></p>}
-                        {Array.isArray(result.matches) && <>
-                          <h3>Result matches</h3>
-                          <ul className="report-recommendations">
-                            {result.matches.map((match) => <li key={match.category}>{String(match.category).replaceAll('_', ' ')}</li>)}
-                          </ul>
+                        {result.ai_analysis && <>
+                          <dl className="screening-result-fields">
+                            <div><dt>Image Status</dt><dd>{result.ai_analysis.image_status}</dd></div>
+                            <div><dt>Detected Condition</dt><dd>{result.ai_analysis.detected_condition}</dd></div>
+                            <div><dt>Priority Level</dt><dd>{result.ai_analysis.priority_level}</dd></div>
+                            <div>
+                              <dt>Confidence Score</dt>
+                              <dd>{result.ai_analysis.confidence_score}% <small>AI estimate, not clinically calibrated</small></dd>
+                            </div>
+                            <div><dt>Abnormality Location</dt><dd>{result.ai_analysis.abnormality_location}</dd></div>
+                            <div><dt>AI Explanation</dt><dd>{result.ai_analysis.ai_explanation}</dd></div>
+                            <div><dt>Recommended Action</dt><dd>{result.ai_analysis.recommended_action}</dd></div>
+                          </dl>
                         </>}
-                        <p className="report-disclaimer">Experimental screening result only; not a diagnosis or a substitute for assessment by a qualified healthcare professional.</p>
+                        <p className="report-disclaimer">AI-generated screening information only. Not a diagnosis or a substitute for professional image review.</p>
                       </>}
                     </article>
                   );

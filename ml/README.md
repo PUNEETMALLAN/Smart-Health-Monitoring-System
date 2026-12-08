@@ -49,9 +49,11 @@ Training writes the model and held-out evaluation metrics to
 
 ## API
 
-After training, start the backend from the repository root and send a JPG, PNG, or WebP file as
-multipart form field `file` to `POST /screen-skin-image`. Uploads are not stored by this feature.
-The endpoint is unavailable with HTTP 503 until a model artifact has been trained.
+The application endpoint `POST /screen-skin-image` sends a validated JPG, PNG, or WebP image to
+Groq's vision model for a plain-language educational analysis. Set `GROQ_API_KEY` in the backend
+environment. This API flow does not require the locally trained SVM artifact described above.
+Uploaded images are not stored by this app, but are sent to Groq for processing; review Groq's
+current service policies before uploading sensitive images.
 
 This is a research/demo prototype, not a diagnostic or clinically validated system. Dataset
 held-out metrics do not establish clinical performance, and model scores are not probabilities.
@@ -82,7 +84,8 @@ same proportions with random seed 42. Unreadable source images are reported and 
 training/evaluation.
 
 The application image-screening page offers separate skin-photo and musculoskeletal bone-X-ray
-flows. The endpoint `POST /screen-bone-xray` accepts a JPG, PNG, or WebP image as multipart field
-`file`. Neither classifier makes a diagnosis, and neither has been clinically validated.
-FracAtlas is not a dental radiograph dataset, and a non-fracture-class result must not be used to
-rule out a fracture.
+flows powered by Groq's vision model. The endpoint `POST /screen-bone-xray` accepts a JPG, PNG, or
+WebP image as multipart form field `file`. The separately trained FracAtlas classifier above is
+an experimental dataset exercise and is not currently used by these API endpoints. FracAtlas is
+not a dental radiograph dataset. Groq's output is AI-generated educational information, not a
+diagnosis, and must not be used to rule out a fracture or replace professional image review.

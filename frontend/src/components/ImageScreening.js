@@ -102,8 +102,8 @@ const ImageScreening = ({ onScreeningComplete }) => {
       </div>
 
       <p className="image-screening-intro">
-        Choose an image type. Skin photos use the skin-disease dataset classifier; bone X-rays use
-        the FracAtlas fracture classifier. Images are analyzed for this request and are not saved.
+        Choose a skin photo or musculoskeletal bone X-ray for AI image analysis. Your image is
+        sent to an external analysis service for this request and is not stored by this app.
       </p>
 
       <div className="image-screening-type" ref={typeMenuRef}>
@@ -117,7 +117,7 @@ const ImageScreening = ({ onScreeningComplete }) => {
             disabled={isAnalyzing}
             onClick={() => setIsTypeMenuOpen((open) => !open)}
           >
-            <span>{imageType === 'skin' ? 'Skin photo' : 'Bone X-ray (FracAtlas)'}</span>
+            <span>{imageType === 'skin' ? 'Skin photo' : 'Bone X-ray'}</span>
             <span className="image-screening-type-chevron" aria-hidden="true">⌄</span>
           </button>
           {isTypeMenuOpen && (
@@ -138,7 +138,7 @@ const ImageScreening = ({ onScreeningComplete }) => {
                 className={imageType === 'bone-xray' ? 'selected' : ''}
                 onClick={() => handleImageTypeChange('bone-xray')}
               >
-                Bone X-ray (FracAtlas)
+                Bone X-ray
               </button>
             </div>
           )}
@@ -195,27 +195,47 @@ const ImageScreening = ({ onScreeningComplete }) => {
 
       {result && (
         <div className="image-screening-result" aria-live="polite">
-          <h3>Screening result</h3>
-          {imageType === 'bone-xray' && <strong>{result.prediction}</strong>}
-          <ol>
-            {result.matches.map((match) => (
-              <li key={match.category}>
-                <span>{match.category.replaceAll('_', ' ')}</span>
-              </li>
-            ))}
-          </ol>
+          <h3>Image analysis</h3>
+          {result.ai_analysis && (
+            <div className="image-screening-details">
+              <dl className="screening-result-fields">
+                <div>
+                  <dt>Image Status</dt>
+                  <dd>{result.ai_analysis.image_status}</dd>
+                </div>
+                <div>
+                  <dt>Detected Condition</dt>
+                  <dd>{result.ai_analysis.detected_condition}</dd>
+                </div>
+                <div>
+                  <dt>Priority Level</dt>
+                  <dd>{result.ai_analysis.priority_level}</dd>
+                </div>
+                <div>
+                  <dt>Confidence Score</dt>
+                  <dd>
+                    {result.ai_analysis.confidence_score}% <small>AI estimate, not clinically calibrated</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Abnormality Location</dt>
+                  <dd>{result.ai_analysis.abnormality_location}</dd>
+                </div>
+                <div>
+                  <dt>AI Explanation</dt>
+                  <dd>{result.ai_analysis.ai_explanation}</dd>
+                </div>
+                <div>
+                  <dt>Recommended Action</dt>
+                  <dd>{result.ai_analysis.recommended_action}</dd>
+                </div>
+              </dl>
+            </div>
+          )}
+          {result.disclaimer && <p className="image-screening-disclaimer">{result.disclaimer}</p>}
         </div>
       )}
 
-      <div className="image-screening-guidance">
-        <h3>What to do next</h3>
-        <ul>
-          <li>Ask a qualified healthcare professional to assess the image and your symptoms.</li>
-          <li>For a skin concern, note when it started and whether it is changing, painful, or spreading.</li>
-          <li>For a suspected fracture, seek assessment from a qualified healthcare professional; do not rely on an image classifier.</li>
-          <li>For an image or symptom suggesting an emergency, contact local emergency services now.</li>
-        </ul>
-      </div>
     </section>
   );
 };

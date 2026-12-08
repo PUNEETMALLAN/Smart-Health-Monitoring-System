@@ -11,6 +11,7 @@ from PIL import Image
 from ml.skin_screening import (
     InvalidSkinImage,
     decode_skin_image,
+    explain_skin_category,
     extract_features,
     screen_skin_image,
 )
@@ -39,6 +40,12 @@ class _FakeBinaryClassifier:
 
 
 class SkinScreeningTests(unittest.TestCase):
+    def test_skin_category_explanation_is_educational_not_diagnostic(self):
+        explanation = explain_skin_category("Melanoma")
+
+        self.assertIn("cannot identify or rule out cancer", explanation)
+        self.assertIn("qualified clinician", explanation)
+
     def test_decode_and_extract_features_from_supported_image(self):
         buffer = io.BytesIO()
         Image.new("RGB", (96, 80), color=(120, 80, 60)).save(buffer, format="JPEG")
@@ -84,6 +91,10 @@ class SkinScreeningTests(unittest.TestCase):
             ["Eczema", "Acne", "Moles"],
         )
         self.assertIn("not clinically validated", result["disclaimer"])
+        self.assertIn('"Eczema"', result["explanation"])
+        self.assertIn("dryness, itch, redness, or irritation", result["details"]["about_label"])
+        self.assertIn("does not mark or identify a specific spot", result["details"]["how_model_works"])
+        self.assertEqual(len(result["details"]["next_steps"]), 3)
         self.assertEqual(classifier.features.shape[0], 1)
         self.assertEqual(result["evaluation"]["test_samples"], 20)
 
@@ -118,6 +129,8 @@ class SkinScreeningTests(unittest.TestCase):
 
         self.assertEqual(result["prediction"], "Fracture-class image")
         self.assertEqual(result["matches"][0]["category"], "Fracture-class image")
+        self.assertIn("does not identify fracture location", result["details"]["limitations"])
+        self.assertEqual(len(result["details"]["next_steps"]), 3)
         self.assertEqual(result["evaluation"]["test_samples"], 50)
         self.assertIn("not clinically validated", result["disclaimer"])
         self.assertEqual(classifier.features.shape[0], 1)

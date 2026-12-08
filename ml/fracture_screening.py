@@ -90,8 +90,47 @@ def screen_bone_xray(image_bytes: bytes) -> dict[str, Any]:
         key=lambda match: match["relative_score"],
         reverse=True,
     )
+    is_fracture_class = prediction == 1
+    explanation = (
+        "The image patterns most closely match fractured examples in the model's training data. "
+        "This is a class match only; it does not confirm a fracture."
+        if prediction == 1
+        else
+        "The image patterns most closely match non-fractured examples in the model's training "
+        "data. This class match cannot rule out a fracture."
+    )
     return {
         "prediction": CLASS_LABELS[prediction],
+        "explanation": explanation,
+        "details": {
+            "finding": explanation,
+            "about_result": (
+                "A fracture is a break or crack in a bone. A clinician interpreting the full "
+                "radiograph considers the bone's outline and alignment, the suspected location, "
+                "the views available, and the person's symptoms and examination. This model "
+                "does not perform those clinical steps."
+            ),
+            "how_model_works": (
+                "This experimental FracAtlas classifier compares broad grayscale texture and "
+                "intensity patterns in the resized image with labeled training examples. It "
+                "returns one image-level class; it does not mark a fracture or identify a bone."
+            ),
+            "limitations": (
+                "The result does not identify fracture location, type, displacement, or severity. "
+                "Image quality, body part, positioning, and differences from the training images "
+                "can affect the output. The classifier has not been clinically validated, and "
+                "its score is not a probability."
+            ),
+            "next_steps": [
+                "Have the full X-ray and symptoms assessed by a qualified healthcare professional or radiologist, even if the result is non-fracture-class.",
+                "Avoid putting weight on a painful suspected fracture and follow a clinician's advice.",
+                "Seek urgent care for severe pain, visible deformity, numbness, an open wound, or a cold or pale limb.",
+            ] if is_fracture_class else [
+                "A non-fracture-class result does not rule out a fracture. Seek professional assessment if there is pain, swelling, bruising, or difficulty using the area.",
+                "Have the full X-ray interpreted by a qualified healthcare professional or radiologist.",
+                "Seek urgent care for severe pain, visible deformity, numbness, an open wound, or a cold or pale limb.",
+            ],
+        },
         "matches": matches,
         "evaluation": {
             "held_out_accuracy": float(artifact["metrics"]["accuracy"]),

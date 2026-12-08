@@ -31,14 +31,17 @@ from backend.database import (
     save_report_result,
     get_report_results,
 )
-from groq import Groq
+from groq import APIError as GroqAPIError, Groq
 import os
 from pypdf import PdfReader
-from ml.skin_screening import InvalidSkinImage, SkinModelNotConfigured, screen_skin_image
+from backend.groq_vision import (
+    InvalidVisionAnalysis,
+    analyze_medical_image,
+)
+from ml.skin_screening import InvalidSkinImage, decode_skin_image
 from ml.fracture_screening import (
-    FractureModelNotConfigured,
     InvalidXrayImage,
-    screen_bone_xray,
+    decode_xray_image,
 )
 from ml.framingham import FEATURE_COLUMNS, health_data_to_features
 
@@ -690,13 +693,32 @@ async def screen_skin_image_endpoint(file: UploadFile = File(...)):
         raise HTTPException(status_code=413, detail="The image is too large. Maximum size is 10 MB.")
     if not image_bytes:
         raise HTTPException(status_code=400, detail="The uploaded image is empty.")
+    if client is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Image analysis is unavailable because GROQ_API_KEY is not configured.",
+        )
 
     try:
-        return await asyncio.to_thread(screen_skin_image, image_bytes)
+        await asyncio.to_thread(decode_skin_image, image_bytes)
+        analysis = await asyncio.to_thread(analyze_medical_image, client, image_bytes, "skin")
     except InvalidSkinImage as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
-    except SkinModelNotConfigured as error:
-        raise HTTPException(status_code=503, detail=str(error)) from error
+    except (GroqAPIError, InvalidVisionAnalysis, ValueError) as error:
+        logger.exception("Groq skin-image analysis failed: %s", error)
+        raise HTTPException(
+            status_code=502,
+            detail="The skin image could not be analyzed by Groq. Please try again.",
+        ) from error
+
+    return {
+        "explanation": analysis["ai_explanation"],
+        "ai_analysis": analysis,
+        "disclaimer": (
+            "AI-generated educational information only. Image analysis is not a diagnosis and "
+            "cannot replace assessment by a qualified healthcare professional."
+        ),
+    }
 
 @app.post("/screen-bone-xray")
 async def screen_bone_xray_endpoint(file: UploadFile = File(...)):
@@ -705,13 +727,32 @@ async def screen_bone_xray_endpoint(file: UploadFile = File(...)):
         raise HTTPException(status_code=413, detail="The image is too large. Maximum size is 10 MB.")
     if not image_bytes:
         raise HTTPException(status_code=400, detail="The uploaded image is empty.")
+    if client is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Image analysis is unavailable because GROQ_API_KEY is not configured.",
+        )
 
     try:
-        return await asyncio.to_thread(screen_bone_xray, image_bytes)
+        await asyncio.to_thread(decode_xray_image, image_bytes)
+        analysis = await asyncio.to_thread(analyze_medical_image, client, image_bytes, "bone-xray")
     except InvalidXrayImage as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
-    except FractureModelNotConfigured as error:
-        raise HTTPException(status_code=503, detail=str(error)) from error
+    except (GroqAPIError, InvalidVisionAnalysis, ValueError) as error:
+        logger.exception("Groq bone-X-ray analysis failed: %s", error)
+        raise HTTPException(
+            status_code=502,
+            detail="The bone X-ray could not be analyzed by Groq. Please try again.",
+        ) from error
+
+    return {
+        "explanation": analysis["ai_explanation"],
+        "ai_analysis": analysis,
+        "disclaimer": (
+            "AI-generated educational information only. Image analysis is not a diagnosis and "
+            "cannot replace assessment by a radiologist or qualified healthcare professional."
+        ),
+    }
 
 @app.post("/predict", response_model=PredictionResponse)
 async def predict_risk(data: HealthData):
